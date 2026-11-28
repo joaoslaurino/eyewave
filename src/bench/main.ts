@@ -6,7 +6,7 @@
  * — which stay invisible to the numerical tests — can be caught by eye.
  */
 
-import { deg, diopters, mm, um } from '../core/units';
+import { arcmin, deg, diopters, mm, nm, nmToUm, rad, radToArcmin, um } from '../core/units';
 import { modesUpTo, osaIndex } from '../core/zernike';
 import { zernikeToRefraction } from '../core/refraction';
 import {
@@ -20,12 +20,14 @@ import {
   rmsFromCoefficients,
   higherOrderRms,
   peakToValley,
+  type CoefficientSet,
   type PupilGrid,
   type ZernikeBasis,
 } from '../core/wavefront';
 import { scaleCoefficients } from '../core/pupilScaling';
-import { coolWarm, toCssGradient } from '../render/colormap';
-import { paintField, symmetricRange } from '../render/field';
+import { createPsfSampling, createPsfEngine, computePsf, type PsfEngine } from '../core/psf';
+import { coolWarm, viridis, toCssGradient } from '../render/colormap';
+import { cropCentre, dataRange, logScaled, paintField, symmetricRange } from '../render/field';
 
 const MAX_ORDER = 4;
 
@@ -160,8 +162,10 @@ const metricsBody = required<HTMLTableSectionElement>('#metrics tbody');
 const legendMin = required<HTMLElement>('#legend-min');
 const legendMax = required<HTMLElement>('#legend-max');
 
-function setMetrics(rows: readonly (readonly [string, string])[]) {
-  metricsBody.replaceChildren(
+type Rows = readonly (readonly [string, string])[];
+
+function setMetrics(rows: Rows, body: HTMLTableSectionElement = metricsBody) {
+  body.replaceChildren(
     ...rows.map(([name, value]) => {
       const tr = document.createElement('tr');
       const th = document.createElement('th');
@@ -207,6 +211,7 @@ function render() {
   paintField(canvas, image, grid.size, coolWarm, range);
 
   const elapsed = performance.now() - started;
+  renderPsf(set, pupilDiameter);
 
   legendMin.textContent = `${range.min.toFixed(2)} µm`;
   legendMax.textContent = `+${range.max.toFixed(2)} µm`;
@@ -240,6 +245,156 @@ function render() {
     ],
     ['Frame time', `${elapsed.toFixed(1)} ms`],
   ]);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Point spread function                                                      */
+/* -------------------------------------------------------------------------- */
+
+const psfCanvas = required<HTMLCanvasElement>('#psf');
+const psfMetricsBody = required<HTMLTableSectionElement>('#psf-metrics tbody');
+const psfWarning = required<HTMLElement>('#psf-warning');
+const airyRing = required<HTMLElement>('#airy-ring');
+const scaleBar = required<HTMLElement>('#scale-bar');
+const scaleLabel = required<HTMLElement>('#scale-label');
+const psfSize = required<HTMLSelectElement>('#psf-size');
+const psfScale = required<HTMLSelectElement>('#psf-scale');
+const psfCrop = required<HTMLSelectElement>('#psf-crop');
+const psfLog = required<HTMLInputElement>('#psf-log');
+const psfAiry = required<HTMLInputElement>('#psf-airy');
+
+/** Log display spans this many powers of ten below the peak. */
+const LOG_DECADES = 4;
+
+/**
+ * The engine depends on the grid, the angular sampling, the wavelength and the
+ * pupil diameter. Under fixed angular sampling the pupil footprint changes with
+ * the diameter, so moving the pupil slider rebuilds it; everything else reuses it.
+ */
+interface PsfState {
+  readonly key: string;
+  readonly engine: PsfEngine;
+  readonly buffer: Float64Array;
+}
+
+let psfState: PsfState | null = null;
+
+function psfStateFor(size: number, angle: number, wavelengthNm: number, diameter: number): PsfState {
+  const key = `${size}|${angle}|${wavelengthNm}|${diameter}`;
+  if (psfState?.key !== key) {
+    const sampling = createPsfSampling(size, arcmin(angle), nmToUm(nm(wavelengthNm)), mm(diameter));
+    psfState = {
+      key,
+      engine: createPsfEngine(sampling, MAX_ORDER),
+      buffer: new Float64Array(size * size),
+    };
+  }
+  return psfState;
+}
+
+function showWarnings(messages: readonly string[]) {
+  psfWarning.hidden = messages.length === 0;
+  psfWarning.replaceChildren(
+    ...messages.map((text) => {
+      const p = document.createElement('p');
+      p.style.margin = '0';
+      p.textContent = text;
+      return p;
+    }),
+  );
+}
+
+/** A round scale-bar length no wider than a quarter of the view. */
+function scaleBarLength(viewField: number): number {
+  const candidates = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20];
+  let best = candidates[0]!;
+  for (const length of candidates) if (length <= viewField / 4) best = length;
+  return best;
+}
+
+function renderPsf(set: CoefficientSet, pupilDiameter: number) {
+  const started = performance.now();
+  const size = Number(psfSize.value);
+  const angle = Number(psfScale.value);
+  const wavelengthNm = read('wavelength');
+
+  let state: PsfState;
+  try {
+    state = psfStateFor(size, angle, wavelengthNm, pupilDiameter);
+  } catch (error) {
+    // The pupil does not fit this sampling at all; say why instead of failing.
+    if (!(error instanceof RangeError)) throw error;
+    psfState = null;
+    psfCanvas.getContext('2d')?.clearRect(0, 0, psfCanvas.width, psfCanvas.height);
+    airyRing.hidden = true;
+    showWarnings([error.message]);
+    setMetrics([], psfMetricsBody);
+    return;
+  }
+
+  const { engine, buffer } = state;
+  const { sampling } = engine;
+  const result = computePsf(engine, set, buffer);
+
+  // Display: a centred window, optionally on a log scale.
+  const crop = Math.min(Number(psfCrop.value) || size, size);
+  const view = cropCentre(result.intensity, size, crop);
+  if (psfLog.checked) {
+    paintField(psfCanvas, logScaled(view, LOG_DECADES), crop, viridis, { min: 0, max: 1 });
+  } else {
+    // Linear, relative to this PSF's own peak so an aberrated one stays visible.
+    paintField(psfCanvas, view, crop, viridis, { min: 0, max: dataRange(view).max });
+  }
+
+  const elapsed = performance.now() - started;
+
+  // Overlays are positioned in percent of the view. The centre sample of an
+  // even crop is pixel crop/2, whose centre lies half a pixel past the middle.
+  const viewField = crop * angle;
+  const centre = ((crop / 2 + 0.5) / crop) * 100;
+  const airyRadius = radToArcmin(rad((1.22 * sampling.wavelength) / (pupilDiameter * 1000)));
+  const ringDiameter = ((2 * airyRadius) / viewField) * 100;
+  airyRing.hidden = !psfAiry.checked;
+  airyRing.style.left = `${centre}%`;
+  airyRing.style.top = `${centre}%`;
+  airyRing.style.width = `${ringDiameter}%`;
+  airyRing.style.height = `${ringDiameter}%`;
+
+  const barLength = scaleBarLength(viewField);
+  scaleBar.style.width = `${(barLength / viewField) * 100}%`;
+  scaleLabel.textContent = `${barLength}′`;
+
+  const warnings: string[] = [];
+  if (result.aliased) {
+    warnings.push(
+      `Aliased: the wavefront steps ${result.maxPhaseStep.toFixed(2)} waves between neighbouring ` +
+        'pupil samples, above the 0.5 limit. Light has wrapped around the grid, so this PSF is ' +
+        'wrong. Reduce the aberration, or use a larger grid or a coarser angular sampling.',
+    );
+  }
+  if (sampling.paddingFactor < 2) {
+    warnings.push(
+      `Padding factor Q = ${sampling.paddingFactor.toFixed(2)} is below 2: even a perfect eye ` +
+        'would be aliased. Use a finer angular sampling.',
+    );
+  }
+  showWarnings(warnings);
+
+  setMetrics(
+    [
+      ['Strehl ratio', result.strehl.toFixed(3)],
+      ['Wavelength', `${wavelengthNm.toFixed(0)} nm`],
+      ['Airy radius 1.22 λ/D', `${airyRadius.toFixed(3)}′`],
+      ['Angular sampling', `${angle.toFixed(2)}′ / sample`],
+      ['Full field', `${sampling.field.toFixed(1)}′`],
+      ['View', `${viewField.toFixed(1)}′`],
+      ['Pupil samples M', sampling.pupilSamples.toFixed(1)],
+      ['Padding Q = N/M', sampling.paddingFactor.toFixed(2)],
+      ['Largest phase step', `${result.maxPhaseStep.toFixed(3)} waves`],
+      ['PSF time', `${elapsed.toFixed(1)} ms`],
+    ],
+    psfMetricsBody,
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -362,6 +517,26 @@ addSliders(
   })),
   render,
 );
+
+addSliders(
+  required<HTMLElement>('#diffraction-controls'),
+  [
+    {
+      key: 'wavelength',
+      label: 'Wavelength',
+      min: 400,
+      max: 700,
+      step: 5,
+      value: 555,
+      format: (v) => `${v.toFixed(0)} nm`,
+    },
+  ],
+  render,
+);
+
+for (const selector of ['#psf-size', '#psf-scale', '#psf-crop', '#psf-log', '#psf-airy']) {
+  required<HTMLElement>(selector).addEventListener('change', render);
+}
 
 required<HTMLSelectElement>('#resolution').addEventListener('change', (event) => {
   sampling = createSampling(Number((event.target as HTMLSelectElement).value));

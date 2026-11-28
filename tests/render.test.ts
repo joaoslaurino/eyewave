@@ -1,6 +1,38 @@
 import { describe, it, expect } from 'vitest';
 import { coolWarm, viridis, toCss, toCssGradient, type Colormap } from '../src/render/colormap';
-import { symmetricRange, dataRange, toPixels } from '../src/render/field';
+import { symmetricRange, dataRange, toPixels, logScaled, cropCentre } from '../src/render/field';
+
+describe('logarithmic scaling', () => {
+  it('spreads each decade below the peak evenly', () => {
+    const image = Float64Array.from([8, 0.8, 0.08, 0.008, 0]);
+    const scaled = logScaled(image, 4);
+    expect(Array.from(scaled).map((v) => +v.toFixed(12))).toEqual([1, 0.75, 0.5, 0.25, 0]);
+  });
+
+  it('clamps anything darker than the floor to zero', () => {
+    expect(logScaled(Float64Array.from([1, 1e-9]), 3)[1]).toBe(0);
+  });
+
+  it('returns zeros for an empty field', () => {
+    expect(Array.from(logScaled(new Float64Array(3), 2))).toEqual([0, 0, 0]);
+  });
+});
+
+describe('centre crop', () => {
+  it('keeps the centre pixel of an even grid in the centre', () => {
+    const size = 8;
+    const image = new Float64Array(size * size);
+    image[(size / 2) * size + size / 2] = 1;
+    const cropped = cropCentre(image, size, 4);
+    expect(cropped[2 * 4 + 2]).toBe(1);
+    expect(cropped.reduce((a, b) => a + b, 0)).toBe(1);
+  });
+
+  it('rejects a crop of the wrong parity or size', () => {
+    expect(() => cropCentre(new Float64Array(64), 8, 3)).toThrow(RangeError);
+    expect(() => cropCentre(new Float64Array(64), 8, 10)).toThrow(RangeError);
+  });
+});
 
 /** Relative luminance, the quantity a colour map must order monotonically. */
 function luminance([r, g, b]: readonly [number, number, number]): number {

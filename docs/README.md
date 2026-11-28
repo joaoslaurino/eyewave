@@ -12,6 +12,7 @@ convention choices live here.
 | [wavefront.md](wavefront.md) | Sampling W over the pupil, precomputed basis, orientation, RMS and peak-to-valley | [`wavefront.ts`](../src/core/wavefront.ts) |
 | [pupil-scaling.md](pupil-scaling.md) | Rescaling coefficients between pupil sizes, why modes mix, and night myopia | [`pupilScaling.ts`](../src/core/pupilScaling.ts) |
 | [fft.md](fft.md) | The discrete Fourier transform, Cooley–Tukey, bit reversal, 2-D separability, verification | [`fft.ts`](../src/core/fft.ts) |
+| [psf.md](psf.md) | Pupil function, sampling and padding, fixed angular grid, Strehl, orientation, aliasing | [`psf.ts`](../src/core/psf.ts) |
 
 ## Notation used throughout
 

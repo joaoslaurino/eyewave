@@ -21,8 +21,10 @@ import { um, type Micrometers, type Millimeters } from './units';
  * vertically while leaving the maths self-consistent, so it is fixed here once.
  */
 export interface PupilGrid {
-  /** Samples across the full width of the bounding square. */
+  /** Samples across the full width of the square image. */
   readonly size: number;
+  /** Pupil diameter in samples. Equal to `size` when the pupil is inscribed. */
+  readonly diameter: number;
   /** Number of samples inside the pupil. */
   readonly insideCount: number;
   /** Row-major image index of each packed sample. Length `insideCount`. */
@@ -36,26 +38,35 @@ export interface PupilGrid {
 }
 
 /**
- * Builds the sample grid for a pupil inscribed in a `size` by `size` image.
+ * Builds the sample grid for a pupil centred in a `size` by `size` image.
+ *
+ * By default the pupil is inscribed in the image. A smaller `diameter`, in
+ * samples and not necessarily an integer, leaves a border of empty pixels
+ * around it: that border is the zero padding of a PSF computation.
  *
  * Samples are taken at pixel centres, so the grid is symmetric and no sample
  * sits exactly at rho = 0 for even sizes.
  */
-export function createPupilGrid(size: number): PupilGrid {
+export function createPupilGrid(size: number, diameter: number = size): PupilGrid {
   if (!Number.isInteger(size) || size < 2) {
     throw new RangeError(`Grid size must be an integer of at least 2, got ${size}.`);
+  }
+  if (!Number.isFinite(diameter) || diameter <= 0 || diameter > size) {
+    throw new RangeError(`Pupil diameter must lie in (0, ${size}] samples, got ${diameter}.`);
   }
 
   const inside = new Uint8Array(size * size);
   const pixelIndex: number[] = [];
   const rhoValues: number[] = [];
   const thetaValues: number[] = [];
+  const centre = size / 2;
+  const radius = diameter / 2;
 
   for (let row = 0; row < size; row++) {
     // Row 0 is the top of the image, so y decreases as row increases.
-    const y = 1 - (2 * row + 1) / size;
+    const y = (centre - row - 0.5) / radius;
     for (let column = 0; column < size; column++) {
-      const x = (2 * column + 1) / size - 1;
+      const x = (column + 0.5 - centre) / radius;
       const rho = Math.hypot(x, y);
       if (rho > 1) continue;
 
@@ -69,6 +80,7 @@ export function createPupilGrid(size: number): PupilGrid {
 
   return {
     size,
+    diameter,
     insideCount: pixelIndex.length,
     pixelIndex: Int32Array.from(pixelIndex),
     rho: Float64Array.from(rhoValues),

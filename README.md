@@ -147,7 +147,7 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
   - [x] Wavefront sampling with a precomputed basis, RMS and peak-to-valley
   - [x] Pupil rescaling between reference and analysis pupils
   - [x] Wavefront map rendering and a development bench
-  - [ ] FFT and the diffraction PSF
+  - [x] FFT and the diffraction PSF, on a fixed angular grid
   - [ ] Interface proper
 - [ ] **Phase 2 — Metrics & realism.** MTF, Strehl ratio, RMS; convolution with optotypes
       and a night-driving scene; wavelength dependence.

@@ -47,6 +47,60 @@ export function dataRange(image: Float64Array, floor = 1e-12): FieldRange {
 }
 
 /**
+ * Maps a non-negative field to [0, 1] on a logarithmic scale.
+ *
+ * Values are taken relative to the field's own maximum, and the lowest
+ * `decades` powers of ten below it are spread over the output; anything darker
+ * is clamped to 0. The first Airy ring holds under 2 % of the peak, so on a
+ * linear scale the ring structure is all but invisible.
+ */
+export function logScaled(image: Float64Array, decades: number, out?: Float64Array): Float64Array {
+  if (!(decades > 0)) throw new RangeError(`Decades must be positive, got ${decades}.`);
+  const result = out ?? new Float64Array(image.length);
+  if (result.length !== image.length) {
+    throw new RangeError(`Output buffer must have length ${image.length}, got ${result.length}.`);
+  }
+
+  let peak = 0;
+  for (let i = 0; i < image.length; i++) if (image[i]! > peak) peak = image[i]!;
+  if (peak <= 0) return result.fill(0);
+
+  const floor = 10 ** -decades;
+  for (let i = 0; i < image.length; i++) {
+    const relative = Math.max(image[i]! / peak, floor);
+    result[i] = 1 + Math.log10(relative) / decades;
+  }
+  return result;
+}
+
+/**
+ * Copies the central `crop` by `crop` window out of a `size` by `size` image.
+ *
+ * For an even crop of a centred PSF, the centre pixel lands at (crop/2, crop/2).
+ */
+export function cropCentre(
+  image: Float64Array,
+  size: number,
+  crop: number,
+  out?: Float64Array,
+): Float64Array {
+  if (!Number.isInteger(crop) || crop < 1 || crop > size || (size - crop) % 2 !== 0) {
+    throw new RangeError(`Crop must be an integer up to ${size} with the same parity, got ${crop}.`);
+  }
+  const result = out ?? new Float64Array(crop * crop);
+  if (result.length !== crop * crop) {
+    throw new RangeError(`Output buffer must have length ${crop * crop}, got ${result.length}.`);
+  }
+
+  const start = (size - crop) / 2;
+  for (let row = 0; row < crop; row++) {
+    const from = (start + row) * size + start;
+    result.set(image.subarray(from, from + crop), row * crop);
+  }
+  return result;
+}
+
+/**
  * Converts a scalar field to RGBA bytes.
  *
  * Kept separate from {@link toImageData} so the mapping can be tested without a

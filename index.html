@@ -193,6 +193,77 @@
         text-align: right;
       }
 
+      .psf-view {
+        position: relative;
+        width: 100%;
+        max-width: 420px;
+        aspect-ratio: 1;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #0c0e13;
+      }
+
+      #psf {
+        width: 100%;
+        height: 100%;
+        display: block;
+        /* Show the samples as they are: smoothing would hide the grid resolution. */
+        image-rendering: pixelated;
+      }
+
+      .airy-ring {
+        position: absolute;
+        border: 1px dashed rgb(255 255 255 / 0.7);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+
+      .scale-bar {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        height: 3px;
+        background: #fff;
+        pointer-events: none;
+      }
+
+      .scale-bar span {
+        position: absolute;
+        left: 0;
+        bottom: 6px;
+        font-size: 11px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        white-space: nowrap;
+        color: #fff;
+      }
+
+      .psf-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        margin-top: 10px;
+        max-width: 420px;
+        font-size: 13px;
+      }
+
+      .psf-options label {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .warning {
+        margin-top: 10px;
+        max-width: 420px;
+        padding: 8px 10px;
+        border: 1px solid #a8553f;
+        border-radius: 6px;
+        background: rgb(180 4 38 / 0.15);
+        font-size: 12px;
+      }
+
       .gallery {
         margin-top: 20px;
       }
@@ -233,9 +304,10 @@
   <body>
     <h1>EyeWave — visual bench</h1>
     <p class="subtitle">
-      A development harness for the physics core. Wavefront maps are rendered straight from
-      <code>src/core/</code> with no interface framework, so the shapes below are a direct
-      check on the Zernike basis, the sampling grid and the refraction conversion.
+      A development harness for the physics core. Wavefront maps and the point spread function
+      are rendered straight from <code>src/core/</code> with no interface framework, so the
+      images below are a direct check on the Zernike basis, the sampling grid, the refraction
+      conversion and the diffraction calculation.
     </p>
 
     <div class="layout">
@@ -272,6 +344,36 @@
           </p>
           <p class="note"><button id="reset" type="button">Reset all</button></p>
         </div>
+
+        <div class="panel">
+          <h2>Diffraction</h2>
+          <div id="diffraction-controls"></div>
+          <div class="control">
+            <div class="control-head">
+              <label for="psf-size">Transform grid</label>
+            </div>
+            <select id="psf-size">
+              <option value="128">128 × 128</option>
+              <option value="256" selected>256 × 256</option>
+              <option value="512">512 × 512</option>
+            </select>
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="psf-scale">Angular sampling</label>
+            </div>
+            <select id="psf-scale">
+              <option value="0.05">0.05′ per sample</option>
+              <option value="0.1" selected>0.10′ per sample</option>
+              <option value="0.2">0.20′ per sample</option>
+            </select>
+          </div>
+          <p class="note">
+            The angular sampling is fixed and the pupil is fitted to it, so the PSF keeps its scale
+            as the pupil changes. The grid sets the field of view; the sampling sets how finely it
+            is resolved.
+          </p>
+        </div>
       </div>
 
       <div>
@@ -291,6 +393,38 @@
             </div>
             <div>
               <table id="metrics">
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Point spread function</h2>
+          <div class="map-wrap">
+            <div>
+              <div class="psf-view">
+                <canvas id="psf"></canvas>
+                <div class="airy-ring" id="airy-ring"></div>
+                <div class="scale-bar" id="scale-bar"><span id="scale-label"></span></div>
+              </div>
+              <div class="psf-options">
+                <label>
+                  View
+                  <select id="psf-crop">
+                    <option value="0">Full field</option>
+                    <option value="128">128 samples</option>
+                    <option value="64" selected>64 samples</option>
+                    <option value="32">32 samples</option>
+                  </select>
+                </label>
+                <label><input type="checkbox" id="psf-log" checked /> Log scale</label>
+                <label><input type="checkbox" id="psf-airy" checked /> Airy first ring</label>
+              </div>
+              <div class="warning" id="psf-warning" hidden></div>
+            </div>
+            <div>
+              <table id="psf-metrics">
                 <tbody></tbody>
               </table>
             </div>

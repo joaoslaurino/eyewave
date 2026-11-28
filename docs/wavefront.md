@@ -54,8 +54,11 @@ valid zero.
 
 Row 0 of the image is the **top**, and corresponds to positive $y$:
 
-$$y = 1 - \frac{2\,\mathrm{row} + 1}{N}, \qquad x = \frac{2\,\mathrm{column} + 1}{N} - 1$$
+$$y = \frac{N/2 - \mathrm{row} - \tfrac12}{M/2}, \qquad x = \frac{\mathrm{column} + \tfrac12 - N/2}{M/2}$$
 
+where $N$ is the image size and $M$ the pupil diameter in samples. By default
+$M = N$ and the pupil is inscribed; the PSF passes a smaller, generally
+fractional $M$, leaving a border of zero padding — see [psf.md](psf.md#sampling).
 Samples are taken at pixel centres, which keeps the grid symmetric.
 
 This flip deserves its own test, because getting it wrong is invisible to
