@@ -7,7 +7,7 @@
  */
 
 import { arcmin, deg, diopters, mm, nm, nmToUm, rad, radToArcmin, um } from '../core/units';
-import { modesUpTo, osaIndex } from '../core/zernike';
+import { modeName, modesUpTo, osaIndex } from '../core/zernike';
 import { zernikeToRefraction } from '../core/refraction';
 import {
   createPupilGrid,
@@ -30,25 +30,6 @@ import { coolWarm, viridis, toCssGradient } from '../render/colormap';
 import { cropCentre, dataRange, logScaled, paintField, symmetricRange } from '../render/field';
 
 const MAX_ORDER = 4;
-
-/** Display names for the modes up to fourth order, in OSA index order. */
-const MODE_NAMES: readonly string[] = [
-  'Piston',
-  'Vertical tilt',
-  'Horizontal tilt',
-  'Oblique astigmatism',
-  'Defocus',
-  'Vertical astigmatism',
-  'Oblique trefoil',
-  'Vertical coma',
-  'Horizontal coma',
-  'Horizontal trefoil',
-  'Oblique quadrafoil',
-  'Oblique secondary astigmatism',
-  'Spherical aberration',
-  'Vertical secondary astigmatism',
-  'Horizontal quadrafoil',
-];
 
 /** The higher-order modes exposed as sliders: everything of order 3 and 4. */
 const HIGHER_ORDER_INDICES = [6, 7, 8, 9, 10, 11, 12, 13, 14] as const;
@@ -423,7 +404,7 @@ function buildGallery() {
       label.className = 'mode-label';
       const code = document.createElement('strong');
       code.textContent = `j=${j} · Z(${mode.n}, ${mode.m})`;
-      label.append(code, document.createTextNode(MODE_NAMES[j] ?? ''));
+      label.append(code, document.createTextNode(modeName(j)));
 
       cell.append(modeCanvas, label);
       paintField(modeCanvas, image, grid.size, coolWarm, range);
@@ -508,7 +489,7 @@ addSliders(
   required<HTMLElement>('#hoa-controls'),
   HIGHER_ORDER_INDICES.map((j) => ({
     key: `c${j}`,
-    label: `${MODE_NAMES[j]} (j=${j})`,
+    label: `${modeName(j)} (j=${j})`,
     min: -0.6,
     max: 0.6,
     step: 0.01,

@@ -1,0 +1,445 @@
+/* EyeWave simulator.
+ *
+ * Dark by design: the simulated scene is light on black, and a bright interface
+ * around it would make the eye adapt to the chrome rather than the image.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #0b0d12;
+  --surface: #13161d;
+  --surface-raised: #1a1e27;
+  --line: #262b36;
+  --text: #e8eaf0;
+  --muted: #8f96a8;
+  --accent: #7cb4ff;
+  --accent-soft: rgb(124 180 255 / 0.14);
+  --scene: #000;
+
+  --radius: 12px;
+  --gap: 16px;
+  --controls-width: 340px;
+
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Layout: exactly one screen, controls always visible                        */
+/* -------------------------------------------------------------------------- */
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--controls-width);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'header header'
+    'viewer controls';
+  height: 100dvh;
+}
+
+.header {
+  grid-area: header;
+}
+.viewer {
+  grid-area: viewer;
+}
+.controls {
+  grid-area: controls;
+}
+
+/* On a narrow screen the page stacks and scrolls normally instead. */
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      'header'
+      'viewer'
+      'controls';
+    height: auto;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Header                                                                     */
+/* -------------------------------------------------------------------------- */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-name {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.brand-tagline {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.segmented button {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 14px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Viewer                                                                     */
+/* -------------------------------------------------------------------------- */
+
+.viewer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: 20px 24px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.simulation {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.frames {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  flex: 1;
+  min-height: 220px;
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-height: 0;
+}
+
+.frame-image {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  border-radius: var(--radius);
+  background: var(--scene);
+  color: #fff;
+  border: 1px solid var(--line);
+}
+
+.badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.frame figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 2px 0;
+  font-size: 13px;
+}
+
+.frame figcaption span {
+  color: var(--muted);
+}
+
+.insight {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.insight p {
+  margin: 0;
+}
+
+.insight p + p {
+  margin-top: 4px;
+}
+
+.insight .insight-numbers {
+  margin-top: 8px;
+  color: var(--muted);
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace;
+  font-size: 12px;
+}
+
+.fine-print {
+  margin: -4px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.thumbnails {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.thumbnail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+}
+
+.thumbnail-image {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  background: var(--scene);
+  overflow: hidden;
+}
+
+.wavefront-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.thumbnail-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+
+.thumbnail-text span {
+  color: var(--muted);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Controls                                                                   */
+/* -------------------------------------------------------------------------- */
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  /* Scrolls on its own only if the window is very short; the scene never moves. */
+  overflow-y: auto;
+}
+
+@media (max-width: 900px) {
+  .controls {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 4px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.control-group:last-child {
+  border-bottom: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  font-size: 13px;
+}
+
+.chip:hover {
+  border-color: var(--accent);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.slider-head output {
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.slider input {
+  width: 100%;
+  margin: 4px 0 0;
+  accent-color: var(--accent);
+}
+
+.slider-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hint {
+  margin: 0;
+}
+
+.pyramid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.pyramid-row {
+  display: flex;
+  gap: 4px;
+}
+
+.pyramid-cell {
+  width: 34px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A dot under the number marks a mode the eye actually has. */
+.pyramid-cell.present {
+  background-image: radial-gradient(circle at 50% 85%, var(--accent) 2px, transparent 2.5px);
+}
+
+.pyramid-cell:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.pyramid-cell:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pyramid-cell[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}

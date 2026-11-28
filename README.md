@@ -149,6 +149,9 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
   - [x] Wavefront map rendering and a development bench
   - [x] FFT and the diffraction PSF, on a fixed angular grid
   - [ ] Interface proper
+    - [x] React shell: one screen, controls always in reach, Simple and Advanced modes
+    - [x] State, presets from population data, Zernike pyramid, plain-language summary
+    - [ ] Optotype simulation by convolution with the PSF
 - [ ] **Phase 2 — Metrics & realism.** MTF, Strehl ratio, RMS; convolution with optotypes
       and a night-driving scene; wavelength dependence.
 - [ ] **Phase 3 — Deeper physics.** Longitudinal chromatic aberration, Stiles–Crawford
@@ -168,6 +171,9 @@ cd eyewave
 npm install
 npm run dev
 ```
+
+The simulator opens at `http://localhost:5173/` and the development bench at
+`http://localhost:5173/bench.html`. `npm test` runs the test suite.
 
 ---
 

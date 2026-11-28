@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EyeWave — visual bench</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #12141a;
+        --panel: #1b1e26;
+        --line: #2b303c;
+        --text: #e6e8ee;
+        --muted: #949bad;
+        --accent: #6aa9ff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.5 system-ui, -apple-system, Segoe UI, sans-serif;
+      }
+
+      h1 {
+        margin: 0 0 4px;
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      h2 {
+        margin: 0 0 12px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .subtitle {
+        margin: 0 0 24px;
+        color: var(--muted);
+        max-width: 68ch;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px;
+      }
+
+      .panel + .panel {
+        margin-top: 16px;
+      }
+
+      .control {
+        margin-bottom: 14px;
+      }
+
+      .control:last-child {
+        margin-bottom: 0;
+      }
+
+      .control-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+
+      .control-head label {
+        font-size: 13px;
+      }
+
+      .control-head output {
+        font-variant-numeric: tabular-nums;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: var(--accent);
+      }
+
+      input[type='range'] {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+
+      select,
+      button {
+        background: #232733;
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 6px 10px;
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:hover {
+        border-color: var(--accent);
+      }
+
+      .note {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 10px 0 0;
+      }
+
+      .map-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 220px;
+        gap: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .map-wrap {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      #wavefront {
+        width: 100%;
+        max-width: 420px;
+        aspect-ratio: 1;
+        display: block;
+        border-radius: 50%;
+        background: #0c0e13;
+      }
+
+      .legend {
+        margin-top: 10px;
+        max-width: 420px;
+      }
+
+      .legend-bar {
+        height: 10px;
+        border-radius: 5px;
+        border: 1px solid var(--line);
+      }
+
+      .legend-labels {
+        display: flex;
+        justify-content: space-between;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 5px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      th {
+        font-weight: 500;
+        color: var(--muted);
+      }
+
+      td {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+
+      .psf-view {
+        position: relative;
+        width: 100%;
+        max-width: 420px;
+        aspect-ratio: 1;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #0c0e13;
+      }
+
+      #psf {
+        width: 100%;
+        height: 100%;
+        display: block;
+        /* Show the samples as they are: smoothing would hide the grid resolution. */
+        image-rendering: pixelated;
+      }
+
+      .airy-ring {
+        position: absolute;
+        border: 1px dashed rgb(255 255 255 / 0.7);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+
+      .scale-bar {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        height: 3px;
+        background: #fff;
+        pointer-events: none;
+      }
+
+      .scale-bar span {
+        position: absolute;
+        left: 0;
+        bottom: 6px;
+        font-size: 11px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        white-space: nowrap;
+        color: #fff;
+      }
+
+      .psf-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        margin-top: 10px;
+        max-width: 420px;
+        font-size: 13px;
+      }
+
+      .psf-options label {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .warning {
+        margin-top: 10px;
+        max-width: 420px;
+        padding: 8px 10px;
+        border: 1px solid #a8553f;
+        border-radius: 6px;
+        background: rgb(180 4 38 / 0.15);
+        font-size: 12px;
+      }
+
+      .gallery {
+        margin-top: 20px;
+      }
+
+      .gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 12px;
+      }
+
+      .mode {
+        text-align: center;
+      }
+
+      .mode canvas {
+        width: 100%;
+        aspect-ratio: 1;
+        display: block;
+        border-radius: 50%;
+        background: #0c0e13;
+      }
+
+      .mode-label {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 5px;
+        line-height: 1.35;
+      }
+
+      .mode-label strong {
+        display: block;
+        color: var(--text);
+        font-weight: 500;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>EyeWave — visual bench</h1>
+    <p class="subtitle">
+      A development harness for the physics core. Wavefront maps and the point spread function
+      are rendered straight from <code>src/core/</code> with no interface framework, so the
+      images below are a direct check on the Zernike basis, the sampling grid, the refraction
+      conversion and the diffraction calculation. The simulator itself is at
+      <a href="/" style="color: var(--accent)">the main page</a>.
+    </p>
+
+    <div class="layout">
+      <div>
+        <div class="panel">
+          <h2>Pupil</h2>
+          <div id="pupil-controls"></div>
+          <div class="control">
+            <div class="control-head">
+              <label for="resolution">Grid resolution</label>
+            </div>
+            <select id="resolution">
+              <option value="128">128 × 128</option>
+              <option value="256" selected>256 × 256</option>
+              <option value="512">512 × 512</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Refraction</h2>
+          <div id="refraction-controls"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Higher-order aberrations</h2>
+          <div id="reference-controls"></div>
+          <div id="hoa-controls"></div>
+          <p class="note">
+            Coefficients in µm as an aberrometer would report them, measured over the reference
+            pupil. They are rescaled to the analysis pupil above, which mixes modes of the same
+            azimuthal frequency — so spherical aberration contributes defocus, and that defocus
+            depends on pupil size.
+          </p>
+          <p class="note"><button id="reset" type="button">Reset all</button></p>
+        </div>
+
+        <div class="panel">
+          <h2>Diffraction</h2>
+          <div id="diffraction-controls"></div>
+          <div class="control">
+            <div class="control-head">
+              <label for="psf-size">Transform grid</label>
+            </div>
+            <select id="psf-size">
+              <option value="128">128 × 128</option>
+              <option value="256" selected>256 × 256</option>
+              <option value="512">512 × 512</option>
+            </select>
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="psf-scale">Angular sampling</label>
+            </div>
+            <select id="psf-scale">
+              <option value="0.05">0.05′ per sample</option>
+              <option value="0.1" selected>0.10′ per sample</option>
+              <option value="0.2">0.20′ per sample</option>
+            </select>
+          </div>
+          <p class="note">
+            The angular sampling is fixed and the pupil is fitted to it, so the PSF keeps its scale
+            as the pupil changes. The grid sets the field of view; the sampling sets how finely it
+            is resolved.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h2>Wavefront error map</h2>
+          <div class="map-wrap">
+            <div>
+              <canvas id="wavefront"></canvas>
+              <div class="legend">
+                <div class="legend-bar" id="legend-bar"></div>
+                <div class="legend-labels">
+                  <span id="legend-min">—</span>
+                  <span>0</span>
+                  <span id="legend-max">—</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <table id="metrics">
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Point spread function</h2>
+          <div class="map-wrap">
+            <div>
+              <div class="psf-view">
+                <canvas id="psf"></canvas>
+                <div class="airy-ring" id="airy-ring"></div>
+                <div class="scale-bar" id="scale-bar"><span id="scale-label"></span></div>
+              </div>
+              <div class="psf-options">
+                <label>
+                  View
+                  <select id="psf-crop">
+                    <option value="0">Full field</option>
+                    <option value="128">128 samples</option>
+                    <option value="64" selected>64 samples</option>
+                    <option value="32">32 samples</option>
+                  </select>
+                </label>
+                <label><input type="checkbox" id="psf-log" checked /> Log scale</label>
+                <label><input type="checkbox" id="psf-airy" checked /> Airy first ring</label>
+              </div>
+              <div class="warning" id="psf-warning" hidden></div>
+            </div>
+            <div>
+              <table id="psf-metrics">
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel gallery">
+          <h2>Zernike modes, orders 0–4</h2>
+          <div class="gallery-grid" id="gallery"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/bench/main.ts"></script>
+  </body>
+</html>

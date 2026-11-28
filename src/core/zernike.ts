@@ -60,6 +60,33 @@ export function modeCount(maxRadialOrder: number): number {
   return ((maxRadialOrder + 1) * (maxRadialOrder + 2)) / 2;
 }
 
+/** Conventional names of the modes up to fourth order, in OSA index order. */
+const MODE_NAMES: readonly string[] = [
+  'Piston',
+  'Vertical tilt',
+  'Horizontal tilt',
+  'Oblique astigmatism',
+  'Defocus',
+  'Vertical astigmatism',
+  'Oblique trefoil',
+  'Vertical coma',
+  'Horizontal coma',
+  'Horizontal trefoil',
+  'Oblique quadrafoil',
+  'Oblique secondary astigmatism',
+  'Spherical aberration',
+  'Vertical secondary astigmatism',
+  'Horizontal quadrafoil',
+];
+
+/** Name of mode j, or a generic Z(n, m) label beyond fourth order. */
+export function modeName(j: number): string {
+  const name = MODE_NAMES[j];
+  if (name) return name;
+  const { n, m } = fromOsaIndex(j);
+  return `Z(${n}, ${m})`;
+}
+
 /** Every mode up to and including `maxRadialOrder`, in OSA index order. */
 export function modesUpTo(maxRadialOrder: number): ZernikeMode[] {
   const total = modeCount(maxRadialOrder);

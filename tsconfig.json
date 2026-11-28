@@ -4,6 +4,7 @@
     "target": "ES2022",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "moduleDetection": "force",
+    "jsx": "react-jsx",
 
     /* ---- Modules ---------------------------------------------------- */
     "module": "ESNext",
@@ -25,5 +26,5 @@
     "noUnusedParameters": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "vite.config.ts"]
 }
