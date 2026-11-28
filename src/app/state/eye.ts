@@ -10,6 +10,7 @@ import { modeCount, osaIndex } from '../../core/zernike';
 import { deg, diopters, mm, um } from '../../core/units';
 import {
   createCoefficientSet,
+  higherOrderOnly,
   withAddedRefraction,
   withCoefficient,
   type CoefficientSet,
@@ -39,13 +40,37 @@ export const EDITABLE_MODES: readonly number[] = Array.from(
   (_, k) => modeCount(2) + k,
 );
 
-export const PRESET_NAMES = ['Normal', 'Myopia', 'Astigmatism', 'Keratoconus', 'Night'] as const;
+export const PRESET_NAMES = [
+  'Perfect',
+  'Normal',
+  'Myopia',
+  'Astigmatism',
+  'Keratoconus',
+  'Night',
+] as const;
 export type PresetName = (typeof PRESET_NAMES)[number];
 
-export const TARGETS = ['20/20', '20/40', '20/100', 'Point'] as const;
+export const TARGETS = ['Chart', '20/20', '20/40', '20/70', '20/100', 'Point'] as const;
 export type Target = (typeof TARGETS)[number];
 
+/** Magnification of the view: ×1 shows the whole simulated field. */
+export const ZOOMS = [1, 2, 4] as const;
+export type Zoom = (typeof ZOOMS)[number];
+
 export type Detail = 'simple' | 'advanced';
+
+/**
+ * How the simulated image is presented. Three approaches, kept side by side
+ * while they are compared:
+ *
+ * - `rays`: geometrical optics. Rays follow the slope of the wavefront and
+ *   diffraction is left out, as vision does not perceive it. A perfect eye is
+ *   exactly sharp.
+ * - `waves`: wave optics with the perfect eye's diffraction compensated by a
+ *   Wiener filter.
+ * - `optical`: the optical image on the retina itself, diffraction included.
+ */
+export type Display = 'rays' | 'waves' | 'optical';
 
 export interface EyeState {
   /** Pupil diameter being simulated, mm. */
@@ -60,8 +85,24 @@ export interface EyeState {
   readonly selectedMode: number;
   /** The preset the eye still matches, or null once anything is edited. */
   readonly preset: PresetName | null;
+  /**
+   * Wearing the best glasses: sphere and cylinder fully corrected at the
+   * current pupil, leaving only what glasses cannot fix — the "HO Total" view
+   * of an aberrometer.
+   */
+  readonly glasses: boolean;
   readonly target: Target;
+  readonly zoom: Zoom;
   readonly detail: Detail;
+  /** Only offered in Advanced; Simple always uses the default. */
+  readonly display: Display;
+}
+
+export const DEFAULT_DISPLAY: Display = 'rays';
+
+/** The display actually in effect, given the level of detail. */
+export function effectiveDisplay(state: EyeState): Display {
+  return state.detail === 'advanced' ? state.display : DEFAULT_DISPLAY;
 }
 
 export type EyeAction =
@@ -72,8 +113,12 @@ export type EyeAction =
   | { readonly type: 'setHigherOrder'; readonly j: number; readonly value: number }
   | { readonly type: 'selectMode'; readonly j: number }
   | { readonly type: 'applyPreset'; readonly name: PresetName }
+  | { readonly type: 'reset' }
   | { readonly type: 'setTarget'; readonly target: Target }
-  | { readonly type: 'setDetail'; readonly detail: Detail };
+  | { readonly type: 'setZoom'; readonly zoom: Zoom }
+  | { readonly type: 'setGlasses'; readonly glasses: boolean }
+  | { readonly type: 'setDetail'; readonly detail: Detail }
+  | { readonly type: 'setDisplay'; readonly display: Display };
 
 /* -------------------------------------------------------------------------- */
 /* Presets                                                                    */
@@ -105,6 +150,14 @@ const TYPICAL_HIGHER_ORDER: Readonly<Record<number, number>> = {
 };
 
 export const PRESETS: Readonly<Record<PresetName, PresetEye>> = {
+  Perfect: {
+    description: 'No aberrations at all: only diffraction at the pupil limits it.',
+    pupilDiameter: 4,
+    sphere: 0,
+    cylinder: 0,
+    axis: 180,
+    higherOrder: {},
+  },
   Normal: {
     description: 'A healthy eye with no prescription, indoors.',
     pupilDiameter: 4,
@@ -167,9 +220,12 @@ function applyPreset(state: EyeState, name: PresetName): EyeState {
   };
 }
 
-/** The editable mode with the largest coefficient, so the slider starts there. */
+/**
+ * The editable mode with the largest coefficient, so the slider starts there.
+ * With none at all, vertical coma: the most common higher-order mode in the eye.
+ */
 function strongestMode(higherOrder: readonly number[]): number {
-  let best = EDITABLE_MODES[0]!;
+  let best = osaIndex(3, -1);
   for (const j of EDITABLE_MODES) {
     if (Math.abs(higherOrder[j]!) > Math.abs(higherOrder[best]!)) best = j;
   }
@@ -188,11 +244,17 @@ const BLANK: EyeState = {
   higherOrder: new Array<number>(modeCount(MAX_ORDER)).fill(0),
   selectedMode: osaIndex(3, -1),
   preset: null,
-  target: '20/20',
+  glasses: false,
+  target: 'Chart',
+  zoom: 1,
   detail: 'simple',
+  display: 'rays',
 };
 
-export const initialEyeState: EyeState = applyPreset(BLANK, 'Normal');
+/** The page opens on a perfect eye, so every change made is visible against it. */
+export const INITIAL_PRESET: PresetName = 'Perfect';
+
+export const initialEyeState: EyeState = applyPreset(BLANK, INITIAL_PRESET);
 
 /**
  * Returns the next state. Never mutates `state`: React decides whether to
@@ -219,16 +281,35 @@ export function eyeReducer(state: EyeState, action: EyeAction): EyeState {
       return EDITABLE_MODES.includes(action.j) ? { ...state, selectedMode: action.j } : state;
     case 'applyPreset':
       return applyPreset(state, action.name);
+    case 'reset':
+      // The eye goes back to the start; the chosen target, zoom, glasses, level
+      // of detail and display are viewing preferences, not part of the eye.
+      return applyPreset(state, INITIAL_PRESET);
     case 'setTarget':
       return { ...state, target: action.target };
+    case 'setZoom':
+      return { ...state, zoom: action.zoom };
+    case 'setGlasses':
+      return { ...state, glasses: action.glasses };
     case 'setDetail':
       return { ...state, detail: action.detail };
+    case 'setDisplay':
+      return { ...state, display: action.display };
   }
 }
 
 /* -------------------------------------------------------------------------- */
 /* From state to physics                                                      */
 /* -------------------------------------------------------------------------- */
+
+/**
+ * The coefficients actually seen through: with glasses, only the higher orders
+ * the best spectacle correction leaves behind.
+ */
+export function viewedCoefficients(state: EyeState): CoefficientSet {
+  const set = eyeCoefficients(state);
+  return state.glasses ? higherOrderOnly(set) : set;
+}
 
 /** The higher-order coefficients as measured, over the reference pupil. */
 function measuredHigherOrder(state: EyeState): CoefficientSet {

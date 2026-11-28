@@ -8,6 +8,8 @@ import {
   PRESET_NAMES,
   REFERENCE_PUPIL_DIAMETER,
   CLINIC_PUPIL_DIAMETER,
+  effectiveDisplay,
+  DEFAULT_DISPLAY,
   type EyeState,
 } from '../src/app/state/eye';
 import { modeCount, osaIndex } from '../src/core/zernike';
@@ -22,11 +24,19 @@ function apply(state: EyeState, ...actions: Parameters<typeof eyeReducer>[1][]):
   return actions.reduce(eyeReducer, state);
 }
 
+const normal = eyeReducer(initialEyeState, { type: 'applyPreset', name: 'Normal' });
+
 describe('initial state', () => {
-  it('starts from the Normal preset', () => {
-    expect(initialEyeState.preset).toBe('Normal');
-    expect(initialEyeState.pupilDiameter).toBe(PRESETS.Normal.pupilDiameter);
+  it('starts from a perfect eye: no prescription and no higher-order aberration', () => {
+    expect(initialEyeState.preset).toBe('Perfect');
     expect(initialEyeState.higherOrder).toHaveLength(modeCount(4));
+    expect(initialEyeState.higherOrder.every((c) => c === 0)).toBe(true);
+    expect([initialEyeState.sphere, initialEyeState.cylinder]).toEqual([0, 0]);
+    expect(Array.from(eyeCoefficients(initialEyeState).coefficients).every((c) => c === 0)).toBe(true);
+  });
+
+  it('points the slider at vertical coma when the eye has no higher order at all', () => {
+    expect(initialEyeState.selectedMode).toBe(coma);
   });
 
   it('lets the slider edit exactly the third- and fourth-order modes', () => {
@@ -47,9 +57,39 @@ describe('reducer', () => {
     expect(eyeReducer(initialEyeState, { type: 'setHigherOrder', j: coma, value: 0 }).preset).toBeNull();
   });
 
+  it('resets the eye to perfect but keeps the viewing preferences', () => {
+    const edited = apply(
+      normal,
+      { type: 'setTarget', target: '20/40' },
+      { type: 'setDetail', detail: 'advanced' },
+      { type: 'setSphere', value: -3 },
+      { type: 'setPupil', value: 6 },
+    );
+    const reset = eyeReducer(edited, { type: 'reset' });
+    expect(reset).toEqual({ ...initialEyeState, target: '20/40', detail: 'advanced' });
+  });
+
+  it('uses the default display in Simple whatever was chosen in Advanced', () => {
+    const optical = apply(
+      initialEyeState,
+      { type: 'setDetail', detail: 'advanced' },
+      { type: 'setDisplay', display: 'optical' },
+    );
+    expect(effectiveDisplay(optical)).toBe('optical');
+    expect(effectiveDisplay(eyeReducer(optical, { type: 'setDetail', detail: 'simple' }))).toBe(
+      DEFAULT_DISPLAY,
+    );
+    expect(effectiveDisplay(initialEyeState)).toBe('rays');
+  });
+
+  it('keeps the chosen display through a reset', () => {
+    const optical = apply(normal, { type: 'setDisplay', display: 'optical' });
+    expect(eyeReducer(optical, { type: 'reset' }).display).toBe('optical');
+  });
+
   it('keeps the preset when only the view changes', () => {
     const state = apply(
-      initialEyeState,
+      normal,
       { type: 'setTarget', target: 'Point' },
       { type: 'setDetail', detail: 'advanced' },
       { type: 'selectMode', j: 9 },
@@ -109,7 +149,7 @@ describe('from state to coefficients', () => {
     // Spherical and secondary astigmatism both induce second-order terms; at
     // the clinic pupil the prescription must absorb them and read true.
     const state = apply(
-      initialEyeState,
+      normal,
       { type: 'setHigherOrder', j: osaIndex(4, 2), value: 0.2 },
       { type: 'setPupil', value: CLINIC_PUPIL_DIAMETER },
       { type: 'setSphere', value: -2.5 },
@@ -123,8 +163,10 @@ describe('from state to coefficients', () => {
   });
 
   it('puts an eye with no prescription exactly in focus at the clinic pupil', () => {
-    const set = eyeCoefficients(initialEyeState);
-    expect(initialEyeState.pupilDiameter).toBe(CLINIC_PUPIL_DIAMETER);
+    // The Normal eye has spherical aberration, which induces defocus at 4 mm;
+    // the clinic-pupil convention must absorb it exactly.
+    const set = eyeCoefficients(normal);
+    expect(normal.pupilDiameter).toBe(CLINIC_PUPIL_DIAMETER);
     for (const m of [-2, 0, 2]) {
       expect(set.coefficients[osaIndex(2, m)]!).toBeCloseTo(0, 12);
     }

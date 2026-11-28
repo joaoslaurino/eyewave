@@ -205,15 +205,67 @@ summary:focus-visible {
   border: 1px solid var(--line);
 }
 
-.badge {
+/* The simulated image is a square centred in its frame, sized from the frame. */
+.scene-square {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 11px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The 10′ grid, as on an aberrometer's letter display. */
+.scene-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.scene-overlay line {
+  stroke: rgb(255 255 255 / 0.13);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.scene-overlay text {
+  fill: rgb(255 255 255 / 0.45);
+  dominant-baseline: middle;
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace;
+}
+
+.head-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.segmented.wide {
+  display: flex;
+}
+
+.segmented.wide button {
+  flex: 1;
+}
+
+.slider.disabled {
+  opacity: 0.4;
+}
+
+.out-of-range {
+  max-width: 32ch;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .frame figcaption {
@@ -285,6 +337,7 @@ summary:focus-visible {
   overflow: hidden;
 }
 
+.thumbnail-canvas,
 .wavefront-canvas {
   width: 100%;
   height: 100%;
@@ -333,6 +386,32 @@ summary:focus-visible {
 
 .control-group:last-child {
   border-bottom: 0;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.text-button {
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.text-button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.text-button:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
 }
 
 .chips {

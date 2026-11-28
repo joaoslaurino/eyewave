@@ -62,6 +62,27 @@ export const viridis: Colormap = interpolate([
   { t: 1.0, rgb: [253, 231, 37] },
 ]);
 
+/**
+ * sRGB encoding of a linear light level in [0, 1], as a byte value.
+ *
+ * Screens do not respond linearly: a byte of 128 emits about a fifth of full
+ * light, not half. Physical intensities must therefore be encoded before being
+ * shown, or every partly lit region — a blurred edge, a halo — looks darker
+ * than it would to the eye. This is the IEC 61966-2-1 transfer function.
+ */
+export function linearToSrgb(linear: number): number {
+  const v = linear <= 0 ? 0 : linear >= 1 ? 1 : linear;
+  const encoded = v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
+  return 255 * encoded;
+}
+
+/** Black to white in physical light, encoded for the screen. For simulated scenes. */
+export const luminance: Colormap = (t: number): Rgb => {
+  if (!Number.isFinite(t)) return [0, 0, 0];
+  const value = linearToSrgb(t);
+  return [value, value, value];
+};
+
 /** Formats a colour map sample as a CSS colour, for legends and swatches. */
 export function toCss(rgb: Rgb): string {
   return `rgb(${Math.round(rgb[0])} ${Math.round(rgb[1])} ${Math.round(rgb[2])})`;

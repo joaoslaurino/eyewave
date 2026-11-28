@@ -151,7 +151,7 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
   - [ ] Interface proper
     - [x] React shell: one screen, controls always in reach, Simple and Advanced modes
     - [x] State, presets from population data, Zernike pyramid, plain-language summary
-    - [ ] Optotype simulation by convolution with the PSF
+    - [x] Optotype simulation by convolution with the PSF, as the patient sees it
 - [ ] **Phase 2 — Metrics & realism.** MTF, Strehl ratio, RMS; convolution with optotypes
       and a night-driving scene; wavelength dependence.
 - [ ] **Phase 3 — Deeper physics.** Longitudinal chromatic aberration, Stiles–Crawford

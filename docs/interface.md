@@ -54,11 +54,17 @@ All three statements are tests.
 
 | Preset | Pupil | Prescription | Higher order |
 |---|---|---|---|
+| Perfect | 4 mm | none | none |
 | Normal | 4 mm | none | typical |
 | Myopia | 4 mm | −2.00 D | typical |
 | Astigmatism | 4 mm | −1.50 × 180 (with the rule) | typical |
 | Keratoconus | 4 mm | none | typical, with vertical coma −1.00 µm |
 | Night | 6 mm | none | typical |
+
+The page **opens on Perfect**: an eye with no aberration of any order, limited
+only by diffraction, so that every change is seen against it and the two images
+start out identical. **Reset** returns the eye there but keeps the chosen target
+and level of detail, which are viewing preferences rather than part of the eye.
 
 **Typical higher-order aberrations** are the three largest modes of a healthy
 eye over 6 mm, at the population mean absolute values of Salmon & van de Pol
@@ -86,6 +92,58 @@ apart from any layout so that the wording can be tested and later translated.
   values of orthogonal modes add in quadrature, not linearly.
 - The wavefront thumbnail uses the OSA sign: red is ahead of the reference
   sphere, blue behind it.
+
+## Laid out like an aberrometer
+
+The letter display follows clinical ray-tracing aberrometers such as the iTrace:
+a field of about an hour of arc with a **10′ grid**, in which a letter is small
+and its blur has room to show. A single 20/20 letter magnified to fill the frame
+— the first design — made any blur larger than the letter fill and leave the
+view, and with it every point of reference.
+
+- **Targets:** an acuity **chart** (20/70 to 20/20, tumbling E, the default),
+  single letters 20/20, 20/40, 20/70 and 20/100, and a point of light.
+- **Zoom** ×1, ×2, ×4 shows 48′, 24′ or 12′ of the 64′ grid. The unshown margin
+  is deliberate: light that leaves the grid on one side can then never reappear
+  inside the view on the other.
+- **The chart** is drawn at 0.3′ per sample (a 154′ grid) and always traced as
+  rays; a 20/20 stroke is still 3.3 samples.
+- **With best glasses** removes every mode up to second order — sphere and
+  cylinder fully corrected at the current pupil, piston and tilt irrelevant —
+  leaving what glasses cannot fix. It is the "HO Total" view aberrometers print,
+  and how someone who wears glasses actually sees.
+
+## The simulation on screen
+
+[`simulation.ts`](../src/app/simulation.ts) runs the core of
+[simulation.md](simulation.md) on a **512 × 512 grid at 0.1′ per sample**, 555 nm:
+a 51′ field, with the pupil sampled every $\Delta x = \lambda/(N\Delta\theta) \approx 37$ µm
+whatever its diameter. It caches what changes rarely — the PSF engine per pupil,
+the letter's spectrum per target, the perfect eye per pupil and target — so a
+frame is one PSF and one convolution.
+
+- **Perfect eye** beside **this eye**, at the same pupil.
+- **Perceived by default.** Vision does not see the slight blur of diffraction,
+  so the default display shows only the blur an eye adds beyond a perfect one,
+  and a perfect eye's letter is sharp. Advanced offers the **optical image** —
+  the light on the retina, in which even a perfect eye's 20/20 strokes peak at
+  90 % at 4 mm. Simple always shows the perceived image. See
+  [simulation.md](simulation.md#perceived-and-optical-images).
+- **A point of light** is shown scaled to the perfect eye's peak, so it is
+  exactly as much dimmer as its Strehl ratio.
+- **Sharpness** is reported from the Strehl ratio. At 0.8 or above — the
+  Maréchal criterion — the eye is described as diffraction-limited.
+- **Out of range.** If the wavefront steps more than half a wave between pupil
+  samples, or more than 1 % of the light falls beyond the room left around the
+  letter, the image would be wrong and is hidden with an explanation instead.
+  The sphere slider stops at ±4 D: the aliasing limit is about ±2.5 D at 6 mm
+  and ±3.7 D at 4 mm.
+- **Magnification** is stated: the view's real size at 60 cm against its drawn
+  size, taking a CSS pixel as its nominal 1/96 inch. Real screens differ, so it is
+  given as "about".
+- **Light, not bytes.** Images are linear light in [0, 1], encoded with the sRGB
+  transfer function before display. Without it, half the light would be drawn at
+  a fifth of the brightness and every blurred edge would look darker than it is.
 
 ## Simple and Advanced
 

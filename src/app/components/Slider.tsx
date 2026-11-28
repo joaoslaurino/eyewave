@@ -11,6 +11,7 @@ export interface SliderProps {
   format: (value: number) => string;
   /** Plain-language meaning of each end of the range. */
   ends?: readonly [string, string];
+  disabled?: boolean;
 }
 
 /**
@@ -20,11 +21,11 @@ export interface SliderProps {
  * asks the parent for a new one through `onChange`. The state therefore has a
  * single owner, and a preset can move every slider at once.
  */
-export function Slider({ label, value, min, max, step, onChange, format, ends }: SliderProps) {
+export function Slider({ label, value, min, max, step, onChange, format, ends, disabled }: SliderProps) {
   // useId gives each instance a unique id, so the label is tied to its input.
   const id = useId();
   return (
-    <div className="slider">
+    <div className={disabled ? 'slider disabled' : 'slider'}>
       <div className="slider-head">
         <label htmlFor={id}>{label}</label>
         <output htmlFor={id}>{format(value)}</output>
@@ -36,6 +37,7 @@ export function Slider({ label, value, min, max, step, onChange, format, ends }:
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
       />
       {ends && (

@@ -60,6 +60,28 @@ export function describeFocus(summary: EyeSummary): string {
   return `${focus}${astigmatism}.`;
 }
 
+/**
+ * Strehl ratio at or above which an eye counts as diffraction-limited: the
+ * Maréchal criterion, equivalent to an RMS error of about λ/14.
+ */
+export const DIFFRACTION_LIMITED = 0.8;
+
+/**
+ * One sentence on sharpness, from the Strehl ratio. `measurable` is false when
+ * the wave calculation behind the ratio is aliased and the number cannot be
+ * trusted.
+ */
+export function describeSharpness(strehl: number, measurable: boolean): string {
+  if (!measurable) {
+    return 'This much blur is beyond what the sharpness figure can measure: the light is spread far from where it should be.';
+  }
+  const percent = Math.round(100 * strehl);
+  if (strehl >= DIFFRACTION_LIMITED) {
+    return `This eye is as sharp as its pupil allows: it keeps ${percent}% of a perfect eye's peak brightness.`;
+  }
+  return `The sharpest point of this eye's image is ${percent}% as bright as a perfect eye's.`;
+}
+
 /** One sentence on what glasses could not fix. */
 export function describeHigherOrder(summary: EyeSummary): string {
   const hoa = summary.higherOrderRms;

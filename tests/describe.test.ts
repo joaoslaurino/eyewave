@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { describeFocus, describeHigherOrder, summarise } from '../src/app/describe';
+import {
+  describeFocus,
+  describeHigherOrder,
+  describeSharpness,
+  summarise,
+} from '../src/app/describe';
 import { createCoefficientSet, withCoefficient, withRefraction } from '../src/core/wavefront';
 import { deg, diopters, mm, um } from '../src/core/units';
 import { osaIndex } from '../src/core/zernike';
@@ -28,6 +33,23 @@ describe('plain-language focus', () => {
   it('reports astigmatism with its axis, and a perfect eye as in focus', () => {
     expect(describeFocus(summarise(eyeWith(0, -1, 90)))).toContain('1.00 D of astigmatism at 90°');
     expect(describeFocus(summarise(eyeWith(0)))).toBe('At this pupil the eye is in focus.');
+  });
+});
+
+describe('plain-language sharpness', () => {
+  it('calls a Strehl ratio of 0.8 or more diffraction-limited', () => {
+    expect(describeSharpness(0.83, true)).toContain('as sharp as its pupil allows');
+    expect(describeSharpness(0.83, true)).toContain('83%');
+  });
+
+  it('gives the peak brightness as a percentage otherwise', () => {
+    expect(describeSharpness(0.214, true)).toBe(
+      "The sharpest point of this eye's image is 21% as bright as a perfect eye's.",
+    );
+  });
+
+  it('says so instead of quoting a number it cannot measure', () => {
+    expect(describeSharpness(0.5, false)).toContain('beyond what the sharpness figure can measure');
   });
 });
 

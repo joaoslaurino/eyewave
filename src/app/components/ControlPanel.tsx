@@ -1,6 +1,7 @@
 import type { Dispatch } from 'react';
 import { modeName } from '../../core/zernike';
 import {
+  INITIAL_PRESET,
   PRESETS,
   PRESET_NAMES,
   REFERENCE_PUPIL_DIAMETER,
@@ -24,7 +25,18 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
   return (
     <aside className="controls" aria-label="Eye settings">
       <section className="control-group">
-        <h2>Start from</h2>
+        <div className="group-head">
+          <h2>Start from</h2>
+          <button
+            type="button"
+            className="text-button"
+            disabled={state.preset === INITIAL_PRESET}
+            onClick={() => dispatch({ type: 'reset' })}
+            title="Back to a perfect eye. The letter and the level of detail are kept."
+          >
+            Reset
+          </button>
+        </div>
         <div className="chips">
           {PRESET_NAMES.map((name) => (
             <button
@@ -60,17 +72,41 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
 
       <section className="control-group">
         <h2>Glasses prescription</h2>
+        <div className="segmented wide" role="group" aria-label="Glasses">
+          <button
+            type="button"
+            aria-pressed={!state.glasses}
+            onClick={() => dispatch({ type: 'setGlasses', glasses: false })}
+          >
+            Without glasses
+          </button>
+          <button
+            type="button"
+            aria-pressed={state.glasses}
+            onClick={() => dispatch({ type: 'setGlasses', glasses: true })}
+          >
+            With best glasses
+          </button>
+        </div>
+        {state.glasses && (
+          <p className="hint">
+            Sphere and cylinder are fully corrected at this pupil. What remains is what glasses
+            cannot fix — the “higher-order” view of an aberrometer.
+          </p>
+        )}
         <Slider
+          disabled={state.glasses}
           label="Near- or far-sighted"
           value={state.sphere}
-          min={-6}
-          max={6}
+          min={-4}
+          max={4}
           step={0.25}
           onChange={(value) => dispatch({ type: 'setSphere', value })}
           format={signed('D')}
           ends={['Myopia', 'Hyperopia']}
         />
         <Slider
+          disabled={state.glasses}
           label="Astigmatism"
           value={state.cylinder}
           min={-4}
@@ -81,6 +117,7 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
           ends={['Strong', 'None']}
         />
         <Slider
+          disabled={state.glasses}
           label="Astigmatism axis"
           value={state.axis}
           min={1}

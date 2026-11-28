@@ -15,6 +15,7 @@ import {
   higherOrderRms,
   sampledRms,
   peakToValley,
+  higherOrderOnly,
 } from '../src/core/wavefront';
 import type { SpheroCylinder } from '../src/core/refraction';
 
@@ -198,6 +199,21 @@ describe('wavefront evaluation', () => {
   it('ignores coefficients beyond the basis', () => {
     const wide = createCoefficientSet(8, mm(3));
     expect(() => evaluateWavefront(basis, wide)).not.toThrow();
+  });
+});
+
+describe('best spectacle correction', () => {
+  it('removes piston, tilt and the prescription and keeps every higher order', () => {
+    let set = createCoefficientSet(4, mm(3));
+    for (let j = 0; j < modeCount(4); j++) set = withCoefficient(set, j, um(j + 1));
+    const corrected = higherOrderOnly(set);
+
+    for (let j = 0; j < modeCount(4); j++) {
+      expect(corrected.coefficients[j]).toBe(j < modeCount(2) ? 0 : j + 1);
+    }
+    // The original set is untouched, and the higher-order RMS is unchanged.
+    expect(set.coefficients[4]).toBe(5);
+    expect(higherOrderRms(corrected)).toBe(higherOrderRms(set));
   });
 });
 

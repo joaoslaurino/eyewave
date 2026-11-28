@@ -1,6 +1,33 @@
 import { describe, it, expect } from 'vitest';
-import { coolWarm, viridis, toCss, toCssGradient, type Colormap } from '../src/render/colormap';
+import {
+  coolWarm,
+  viridis,
+  toCss,
+  toCssGradient,
+  linearToSrgb,
+  luminance as luminanceMap,
+  type Colormap,
+} from '../src/render/colormap';
 import { symmetricRange, dataRange, toPixels, logScaled, cropCentre } from '../src/render/field';
+
+describe('screen encoding of physical light', () => {
+  it('maps black and white to the ends and half the light to about 188', () => {
+    expect(linearToSrgb(0)).toBe(0);
+    expect(linearToSrgb(1)).toBeCloseTo(255, 9);
+    // Half the photons is sRGB 0.7354, not 0.5.
+    expect(linearToSrgb(0.5)).toBeCloseTo(187.5, 0);
+    expect(luminanceMap(0.5)).toEqual([linearToSrgb(0.5), linearToSrgb(0.5), linearToSrgb(0.5)]);
+  });
+
+  it('is continuous where the linear segment meets the power law', () => {
+    expect(linearToSrgb(0.0031308)).toBeCloseTo(linearToSrgb(0.0031309), 2);
+  });
+
+  it('clamps outside [0, 1]', () => {
+    expect(linearToSrgb(-0.1)).toBe(0);
+    expect(linearToSrgb(1.2)).toBeCloseTo(255, 9);
+  });
+});
 
 describe('logarithmic scaling', () => {
   it('spreads each decade below the peak evenly', () => {
