@@ -11,6 +11,7 @@ convention choices live here.
 | [refraction.md](refraction.md) | Sphere/cylinder/axis, power vectors, and their exact correspondence with second-order Zernike terms | [`refraction.ts`](../src/core/refraction.ts) |
 | [wavefront.md](wavefront.md) | Sampling W over the pupil, precomputed basis, orientation, RMS and peak-to-valley | [`wavefront.ts`](../src/core/wavefront.ts) |
 | [pupil-scaling.md](pupil-scaling.md) | Rescaling coefficients between pupil sizes, why modes mix, and night myopia | [`pupilScaling.ts`](../src/core/pupilScaling.ts) |
+| [fft.md](fft.md) | The discrete Fourier transform, Cooley–Tukey, bit reversal, 2-D separability, verification | [`fft.ts`](../src/core/fft.ts) |
 
 ## Notation used throughout
 

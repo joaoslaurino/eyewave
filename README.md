@@ -140,9 +140,15 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
 
 ## Roadmap
 
-- [ ] **Phase 0 — Foundation.** Repository, tooling, CI, project structure.
-- [ ] **Phase 1 — MVP.** Zernike basis to 4th order, wavefront map, FFT-based PSF,
-      clinical and aberrometric input, pupil slider. Real-time and usable.
+- [x] **Phase 0 — Foundation.** Repository, tooling, project structure, unit system.
+- [ ] **Phase 1 — MVP.** Real-time and usable.
+  - [x] Zernike basis, OSA/ANSI, validated by orthonormality
+  - [x] Refraction ↔ Zernike, via power vectors
+  - [x] Wavefront sampling with a precomputed basis, RMS and peak-to-valley
+  - [x] Pupil rescaling between reference and analysis pupils
+  - [x] Wavefront map rendering and a development bench
+  - [ ] FFT and the diffraction PSF
+  - [ ] Interface proper
 - [ ] **Phase 2 — Metrics & realism.** MTF, Strehl ratio, RMS; convolution with optotypes
       and a night-driving scene; wavelength dependence.
 - [ ] **Phase 3 — Deeper physics.** Longitudinal chromatic aberration, Stiles–Crawford
