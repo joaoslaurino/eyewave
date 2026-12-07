@@ -112,7 +112,7 @@ compared (Advanced shows the choice; Simple uses rays).
 ### Rays
 
 Each point of the pupil sends a ray perpendicular to the wavefront, so its
-angular deviation is $-\nabla W$. Binning about 125 000 rays on the angular grid
+angular deviation is $-\nabla W$. Binning about 385 000 rays on the angular grid
 gives the geometric PSF — the limit of wave optics as $\lambda \to 0$. A perfect
 eye sends every ray to one point, so its letter is exactly the letter.
 
@@ -124,10 +124,9 @@ gradient of $W$ is then a polynomial evaluated at each ray.
 Geometrical optics is accurate when the aberration spans several wavelengths —
 refractive errors, keratoconus — and understates blur only for aberrations well
 below a wavelength, which vision barely notices. Rays also have **no phase to
-alias**: rays that miss the grid are dropped rather than wrapped, and for the
-20/20 and 20/40 letters and the point a dropped ray could never have reached the
-view anyway. A strongly aberrated eye over 6 mm (0.8 µm of coma and 0.6 µm of
-spherical aberration) is shown, where wave optics on this grid has to give up.
+alias**: rays that miss the grid are dropped rather than wrapped, and a
+dropped ray could never have reached the view anyway, however strong the
+aberration.
 
 Two models of the same physics must agree where both are valid. The **centroid
 theorem** of Fourier optics says the centroid of the PSF is the mean ray
@@ -191,11 +190,10 @@ stays available as a choice in Advanced, labelled as the light on the retina.
 
 ## Performance
 
-On the simulator's 512 × 512 grid a frame costs one transform for the PSF, and
-one forward and one inverse for the convolution, plus the shift. Measured in
-Node on a desktop machine: about 15 ms for the PSF and 28 ms for the convolution,
-with about 32 ms more to rebuild the engine when the pupil changes. That is
-usable on the main thread; a Web Worker remains the next step if it is not.
+On the simulator's 1024 × 1024 grid a frame costs one forward and one inverse
+transform for the convolution, plus the PSF. Measured in Node on a desktop
+machine: about 100 ms as rays and 150 to 190 ms as waves, with several hundred
+more when the pupil changes in a wave display. It all runs in a Web Worker.
 
 ## What is not modelled
 

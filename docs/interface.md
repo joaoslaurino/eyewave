@@ -23,11 +23,11 @@ place would go unseen.
 |---|---|---|
 | Reference | 6 mm | Higher-order coefficients are held over it, as aberrometry and population studies report them |
 | Clinic | 4 mm | The prescription is defined over it |
-| Simulated | 2–6 mm | The pupil the eye is actually using, set by the slider |
+| Simulated | 2–8 mm | The pupil the eye is actually using, set by the slider |
 
 The higher-order terms are rescaled from the reference pupil to the simulated
-one (see [pupil-scaling.md](pupil-scaling.md)). The simulated pupil stops at the
-reference pupil because going beyond it would extrapolate the measurement.
+one (see [pupil-scaling.md](pupil-scaling.md)). Beyond the reference
+pupil this extrapolates the measurement, and the interface says so.
 
 ### Why the prescription is tied to the clinic pupil
 
@@ -103,11 +103,11 @@ view, and with it every point of reference.
 
 - **Targets:** an acuity **chart** (20/70 to 20/20, tumbling E, the default),
   single letters 20/20, 20/40, 20/70 and 20/100, and a point of light.
-- **Zoom** ×1, ×2, ×4 shows 48′, 24′ or 12′ of the 64′ grid. The unshown margin
-  is deliberate: light that leaves the grid on one side can then never reappear
+- **Zoom** ×1, ×2, ×4 shows 48′, 24′ or 12′ of the 102′ grid. View and scene
+  together fit the grid, so light that leaves it on one side can never reappear
   inside the view on the other.
-- **The chart** is drawn at 0.3′ per sample (a 154′ grid) and always traced as
-  rays; a 20/20 stroke is still 3.3 samples.
+- **The chart** is drawn at 0.2′ per sample (a 205′ grid) and always traced as
+  rays; a 20/20 stroke is 5 samples.
 - **With best glasses** removes every mode up to second order — sphere and
   cylinder fully corrected at the current pupil, piston and tilt irrelevant —
   leaving what glasses cannot fix. It is the "HO Total" view aberrometers print,
@@ -116,11 +116,12 @@ view, and with it every point of reference.
 ## The simulation on screen
 
 [`simulation.ts`](../src/app/simulation.ts) runs the core of
-[simulation.md](simulation.md) on a **512 × 512 grid at 0.1′ per sample**, 555 nm:
-a 51′ field, with the pupil sampled every $\Delta x = \lambda/(N\Delta\theta) \approx 37$ µm
+[simulation.md](simulation.md) on a **1024 × 1024 grid at 0.1′ per sample**, 555 nm:
+a 102′ field, with the pupil sampled every $\Delta x = \lambda/(N\Delta\theta) \approx 19$ µm
 whatever its diameter. It caches what changes rarely — the PSF engine per pupil,
 the letter's spectrum per target, the perfect eye per pupil and target — so a
-frame is one PSF and one convolution.
+frame is one PSF and one convolution. It runs in a Web Worker, one frame at a
+time and always the latest request, so the sliders never wait for it.
 
 - **Perfect eye** beside **this eye**, at the same pupil.
 - **Perceived by default.** Vision does not see the slight blur of diffraction,
@@ -133,11 +134,10 @@ frame is one PSF and one convolution.
   exactly as much dimmer as its Strehl ratio.
 - **Sharpness** is reported from the Strehl ratio. At 0.8 or above — the
   Maréchal criterion — the eye is described as diffraction-limited.
-- **Out of range.** If the wavefront steps more than half a wave between pupil
+- **Out of range.** Ray images have no blur limit. In the wave displays, if the wavefront steps more than half a wave between pupil
   samples, or more than 1 % of the light falls beyond the room left around the
   letter, the image would be wrong and is hidden with an explanation instead.
-  The sphere slider stops at ±4 D: the aliasing limit is about ±2.5 D at 6 mm
-  and ±3.7 D at 4 mm.
+  For pure defocus that happens beyond about 3.7 D at 8 mm and 5 D at 6 mm.
 - **Magnification** is stated: the view's real size at 60 cm against its drawn
   size, taking a CSS pixel as its nominal 1/96 inch. Real screens differ, so it is
   given as "about".
