@@ -541,6 +541,10 @@ summary:focus-visible {
   padding-top: 10px;
 }
 
+.my-eye details label {
+  margin-top: 8px;
+}
+
 .my-eye label {
   display: flex;
   align-items: center;

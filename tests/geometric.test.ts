@@ -24,10 +24,10 @@ function centroid(kernel: Float64Array, size: number): [number, number] {
 }
 
 describe('Zernike modes as Cartesian polynomials', () => {
-  it('reproduces every mode up to fourth order exactly', () => {
-    const basis = cartesianBasis(4);
-    expect(basis.exponents).toHaveLength(15);
-    for (let j = 0; j < modeCount(4); j++) {
+  it('reproduces every mode up to sixth order exactly', () => {
+    const basis = cartesianBasis(6);
+    expect(basis.exponents).toHaveLength(28);
+    for (let j = 0; j < modeCount(6); j++) {
       for (const [x, y] of [[0.3, -0.7], [-0.9, 0.1], [0, 0], [0.5, 0.5]] as const) {
         let value = 0;
         basis.exponents.forEach(([p, q], k) => (value += basis.coefficients[j]![k]! * x ** p * y ** q));

@@ -23,6 +23,11 @@ function Field({ name, label, unit, ...limits }: FieldProps) {
   );
 }
 
+function modeField(j: number) {
+  const { n, m } = fromOsaIndex(j);
+  return <Field key={j} name={`c${j}`} label={`${modeName(j)} Z(${n}, ${m})`} unit="µm" min={-10} max={10} />;
+}
+
 /** Values typed in from an eye exam. Blank fields count as zero. */
 export function MyEyeForm({ dispatch }: { dispatch: Dispatch<EyeAction> }) {
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -53,10 +58,11 @@ export function MyEyeForm({ dispatch }: { dispatch: Dispatch<EyeAction> }) {
           were measured over changes everything, so copy it too.
         </p>
         <Field name="measuredDiameter" label="Measured pupil" unit="mm" min={2} max={MAX_PUPIL_DIAMETER} required />
-        {EDITABLE_MODES.map((j) => {
-          const { n, m } = fromOsaIndex(j);
-          return <Field key={j} name={`c${j}`} label={`${modeName(j)} Z(${n}, ${m})`} unit="µm" min={-10} max={10} />;
-        })}
+        {EDITABLE_MODES.filter((j) => fromOsaIndex(j).n <= 4).map(modeField)}
+        <details>
+          <summary>5th and 6th order</summary>
+          {EDITABLE_MODES.filter((j) => fromOsaIndex(j).n > 4).map(modeField)}
+        </details>
         <button type="submit" className="chip">
           Show my eye
         </button>

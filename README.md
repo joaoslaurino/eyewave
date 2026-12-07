@@ -77,7 +77,7 @@ The derivation, the power-vector formulation behind it and the sign conventions 
 EyeWave therefore takes **two kinds of input over one engine**:
 
 - **Clinical** — sphere, cylinder and axis. What is written on a prescription.
-- **Aberrometric** — the 3rd- and 4th-order Zernike coefficients glasses cannot correct.
+- **Aberrometric** — the 3rd- to 6th-order Zernike coefficients glasses cannot correct.
 
 ### Pupil size matters more than anything
 

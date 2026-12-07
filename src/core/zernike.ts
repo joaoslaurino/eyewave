@@ -60,7 +60,7 @@ export function modeCount(maxRadialOrder: number): number {
   return ((maxRadialOrder + 1) * (maxRadialOrder + 2)) / 2;
 }
 
-/** Conventional names of the modes up to fourth order, in OSA index order. */
+/** Conventional names of the modes up to sixth order, in OSA index order. */
 const MODE_NAMES: readonly string[] = [
   'Piston',
   'Vertical tilt',
@@ -77,9 +77,22 @@ const MODE_NAMES: readonly string[] = [
   'Spherical aberration',
   'Vertical secondary astigmatism',
   'Horizontal quadrafoil',
+  'Oblique pentafoil',
+  'Oblique secondary trefoil',
+  'Vertical secondary coma',
+  'Horizontal secondary coma',
+  'Horizontal secondary trefoil',
+  'Horizontal pentafoil',
+  'Oblique hexafoil',
+  'Oblique secondary quadrafoil',
+  'Oblique tertiary astigmatism',
+  'Secondary spherical aberration',
+  'Vertical tertiary astigmatism',
+  'Horizontal secondary quadrafoil',
+  'Horizontal hexafoil',
 ];
 
-/** Name of mode j, or a generic Z(n, m) label beyond fourth order. */
+/** Name of mode j, or a generic Z(n, m) label beyond sixth order. */
 export function modeName(j: number): string {
   const name = MODE_NAMES[j];
   if (name) return name;

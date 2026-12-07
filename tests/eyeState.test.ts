@@ -32,7 +32,7 @@ const normal = eyeReducer(initialEyeState, { type: 'applyPreset', name: 'Normal'
 describe('initial state', () => {
   it('starts from a perfect eye: no prescription and no higher-order aberration', () => {
     expect(initialEyeState.preset).toBe('Perfect');
-    expect(initialEyeState.higherOrder).toHaveLength(modeCount(4));
+    expect(initialEyeState.higherOrder).toHaveLength(modeCount(6));
     expect(initialEyeState.higherOrder.every((c) => c === 0)).toBe(true);
     expect([initialEyeState.sphere, initialEyeState.cylinder]).toEqual([0, 0]);
     expect(Array.from(eyeCoefficients(initialEyeState).coefficients).every((c) => c === 0)).toBe(true);
@@ -42,8 +42,8 @@ describe('initial state', () => {
     expect(initialEyeState.selectedMode).toBe(coma);
   });
 
-  it('lets the slider edit exactly the third- and fourth-order modes', () => {
-    expect(EDITABLE_MODES).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  it('lets the slider edit exactly the third- to sixth-order modes', () => {
+    expect([EDITABLE_MODES[0], EDITABLE_MODES.at(-1), EDITABLE_MODES.length]).toEqual([6, 27, 22]);
   });
 });
 

@@ -18,7 +18,7 @@ import {
 import { scaleCoefficients } from '../../core/pupilScaling';
 import { toNegativeCylinder, zernikeToRefraction, type SpheroCylinder } from '../../core/refraction';
 
-export const MAX_ORDER = 4;
+export const MAX_ORDER = 6;
 
 /**
  * The pupil the presets' higher-order coefficients are given over, the
@@ -36,7 +36,7 @@ export const MAX_PUPIL_DIAMETER = 8;
  */
 export const CLINIC_PUPIL_DIAMETER = 4;
 
-/** Modes the "beyond glasses" panel edits: all of third and fourth order. */
+/** Modes the "beyond glasses" panel edits: third to sixth order. */
 export const EDITABLE_MODES: readonly number[] = Array.from(
   { length: modeCount(MAX_ORDER) - modeCount(2) },
   (_, k) => modeCount(2) + k,

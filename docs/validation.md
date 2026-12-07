@@ -45,6 +45,12 @@ A normal eye reads 20/15 at 3 mm, 20/23 at 6 mm and, extrapolated, 20/36 at 8 mm
   three lines better, and real glasses do not change when the pupil does.
 - **Above the measured pupil** the aberrations are extrapolated and tend to come
   out too strong.
+- **Corneas after laser surgery** are smooth inside the treated zone and steep at
+  its edge, a shape polynomials describe poorly. In a synthetic example over a
+  6 mm pupil, flat to 4 mm, 58 % of the light stays sharp. Fourth order shows 7 %
+  and sixth order 41 %, so enter the 5th and 6th orders if the report has them.
+  "With best glasses" refocuses for the whole pupil and loses the sharp centre, so
+  "Without glasses" can be closer for an eye that sees well without them.
 - **Accommodation** is an average for the age: half of Hofstetter's 18.5 − 0.3 × age.
   Individuals vary by a few dioptres.
 - **Adaptation** to one's own long-standing aberrations is not modelled.
