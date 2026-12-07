@@ -361,9 +361,13 @@ export function eyeCoefficients(state: EyeState): CoefficientSet {
     axis: induced.axis,
   });
 
-  return withAddedRefraction(zeroed, {
+  const set = withAddedRefraction(zeroed, {
     sphere: diopters(state.sphere),
     cylinder: diopters(state.cylinder),
     axis: deg(state.axis),
   });
+  // Rescaling coma induces tilt. It only displaces the image, and an eye turns
+  // to look at its target, so it is neither shown nor counted as error.
+  set.coefficients.fill(0, 1, 3);
+  return set;
 }

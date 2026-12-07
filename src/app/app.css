@@ -83,7 +83,7 @@ summary:focus-visible {
 /* On a narrow screen the page stacks and scrolls normally instead. */
 @media (max-width: 900px) {
   .app {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto;
     grid-template-areas:
       'header'
@@ -521,4 +521,28 @@ summary:focus-visible {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Phones: one image per row                                                  */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .brand-tagline {
+    display: none;
+  }
+
+  .viewer {
+    padding: 16px;
+  }
+
+  .frames,
+  .thumbnails {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .frame-image {
+    flex: none;
+    aspect-ratio: 1;
+  }
 }

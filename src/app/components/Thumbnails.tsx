@@ -24,7 +24,7 @@ interface ThumbnailsProps {
 export function Thumbnails({ coefficients, simulation }: ThumbnailsProps) {
   return (
     <section className="thumbnails" aria-label="Underlying physics">
-      <Thumbnail title="Point of light" caption="How this eye images a single star, 12.8′ across">
+      <Thumbnail title="Point of light" caption="How this eye images a single star, 16′ across">
         {!simulation.aliased && (
           <SceneCanvas
             image={simulation.psf}

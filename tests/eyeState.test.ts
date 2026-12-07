@@ -14,6 +14,7 @@ import {
 } from '../src/app/state/eye';
 import { modeCount, osaIndex } from '../src/core/zernike';
 import { zernikeToRefraction } from '../src/core/refraction';
+import { higherOrderRms, rmsFromCoefficients } from '../src/core/wavefront';
 import { mm, um } from '../src/core/units';
 
 const defocus = osaIndex(2, 0);
@@ -180,6 +181,12 @@ describe('from state to coefficients', () => {
     const rx = effectiveRx(night);
     const sphericalEquivalent = rx.sphere + rx.cylinder / 2;
     expect(sphericalEquivalent).toBeLessThan(-0.1);
+  });
+
+  it('does not count the tilt that rescaling coma induces', () => {
+    const cone = eyeCoefficients(apply(initialEyeState, { type: 'applyPreset', name: 'Keratoconus' }));
+    expect(Array.from(cone.coefficients.slice(1, 3))).toEqual([0, 0]);
+    expect(rmsFromCoefficients(cone)).toBeCloseTo(higherOrderRms(cone), 12);
   });
 
   it('has no night myopia without spherical aberration', () => {

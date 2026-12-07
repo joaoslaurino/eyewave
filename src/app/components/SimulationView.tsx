@@ -224,7 +224,8 @@ export function SimulationView({ state, coefficients, simulation, dispatch }: Si
         Showing {what}, {simulation.viewField.toFixed(0)}′ across on a {GRID_SPACING}′ grid
         {zoom > 0 && <>, drawn about ×{Math.round(zoom)} larger than it would look from 60 cm</>}, at
         555 nm. {wording.method}
-        {state.target === 'Chart' && chosen !== 'rays' && ' The chart is always traced as rays.'}
+        {state.target === 'Chart' && chosen !== 'rays' && ' The chart is always traced as rays.'}{' '}
+        <strong>An educational simulation, not a diagnosis or a forecast of surgery.</strong>
       </p>
     </section>
   );

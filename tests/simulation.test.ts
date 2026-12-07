@@ -145,6 +145,14 @@ describe('acuity chart', () => {
     expect(sum(chart.image)).toBeCloseTo(expected, 6);
   });
 
+  it('points letters in all four directions, never the same one twice running', () => {
+    const all = snellenChart(512, arcmin(0.3), [70, 50, 40, 30, 25, 20], 90).lines.flatMap((l) => l.orientations);
+    for (const o of ['right', 'up', 'left', 'down']) {
+      expect(all.filter((x) => x === o).length).toBeGreaterThan(3);
+    }
+    all.slice(1).forEach((o, i) => expect(o).not.toBe(all[i]));
+  });
+
   it('is the same chart every time', () => {
     const a = snellenChart(size, angle, [40, 20], 50).image;
     const b = snellenChart(size, angle, [40, 20], 50).image;

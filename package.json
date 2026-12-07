@@ -11,7 +11,7 @@
     "url": "https://github.com/joaoslaurino/eyewave.git"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
     "dev": "vite",

@@ -143,6 +143,7 @@ export interface ChartLine {
   /** Vertical position of the line's centre above the grid centre, arcminutes. */
   readonly centreY: number;
   readonly letters: number;
+  readonly orientations: readonly Orientation[];
 }
 
 export interface Chart {
@@ -183,17 +184,19 @@ export function snellenChart(
     const h = heights[i]!;
     const letters = Math.max(1, Math.floor((width + h) / (2 * h)));
     const centreY = top - h / 2;
+    const orientations: Orientation[] = [];
     for (let k = 0; k < letters; k++) {
       const dx = (k - (letters - 1) / 2) * 2 * h;
       let pick: number;
       do {
-        state = (state * 1103515245 + 12345) & 0x7fffffff;
-        pick = state % 4;
+        state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
+        pick = state >>> 29; // the low bits of this generator cycle every four draws
       } while (pick === previous);
       previous = pick;
+      orientations.push(ORIENTATIONS[pick]!);
       drawE(image, size, sampleAngle, h as Arcminutes, ORIENTATIONS[pick]!, dx, centreY);
     }
-    lines.push({ snellen, letterHeight: h as Arcminutes, centreY, letters });
+    lines.push({ snellen, letterHeight: h as Arcminutes, centreY, letters, orientations });
     top -= h + (gaps[i] ?? 0);
   });
 

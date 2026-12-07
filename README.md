@@ -6,7 +6,12 @@ EyeWave turns a patient's refraction or Zernike coefficients into a live visuali
 their optical wavefront, their PSF, and — ultimately — what the world actually looks like
 through that eye. Everything updates in real time as you move a slider.
 
-> Status: **early development.** The physics roadmap is laid out below and implemented in stages.
+**[Open the live demo →](https://joaoslaurino.github.io/eyewave/)**
+
+![An acuity chart seen by a perfect eye and by a simulated keratoconic eye](docs/images/simulator.png)
+
+> **Not a medical device.** EyeWave is an educational simulation. It does not diagnose, and it
+> does not predict the result of surgery. Work towards version 1.0 is in the roadmap below.
 
 ---
 
@@ -16,8 +21,8 @@ A prescription like `-2.50 -1.25 × 180°` is an abstraction. So is a table of Z
 coefficients from a Hartmann–Shack aberrometer. Neither tells you what the patient *sees*.
 
 EyeWave closes that gap: it takes those numbers, runs them through the actual Fourier optics,
-and shows you the wavefront error map, the diffraction-limited-or-not point spread function,
-the modulation transfer function, and a simulated retinal image — side by side, interactively.
+and shows you the wavefront error map, the point spread function and an acuity chart as that
+eye would see it, beside a perfect eye, interactively.
 
 It is built to be **educational first and correct always**. Every number it displays should
 survive comparison with an independent reference implementation, and the tests enforce that.
@@ -33,7 +38,7 @@ Zernike coefficients  c_n^m   (OSA/ANSI indexing, µm, over a pupil of radius r)
         ▼
 Wavefront error map  W(x,y)                        [µm of optical path difference]
         │
-        │   P(x,y) = A(x,y) · exp( i · 2π · W(x,y) / λ )
+        │   P(x,y) = A(x,y) · exp( −i · 2π · W(x,y) / λ )
         ▼
 Complex pupil function  P(x,y)
         │
@@ -41,10 +46,13 @@ Complex pupil function  P(x,y)
         ▼
 Point Spread Function  PSF(x,y)                    [retinal irradiance]
         │
-        ├─→  OTF = ℱ{PSF},  MTF = |OTF|            [contrast vs. spatial frequency]
         ├─→  Strehl ratio, RMS wavefront error     [scalar quality metrics]
         └─→  retinal image = object ⊛ PSF          [simulated vision]
 ```
+
+By default the chart is drawn with the **geometric** PSF, tracing rays along −∇W, because vision
+does not perceive a healthy eye's diffraction. The wave-optics image is available in Advanced.
+[`docs/simulation.md`](docs/simulation.md) explains the choice.
 
 ### Refraction ↔ Zernike
 
@@ -62,13 +70,10 @@ $$
 The derivation, the power-vector formulation behind it and the sign conventions are in
 [`docs/refraction.md`](docs/refraction.md).
 
-EyeWave therefore offers **two input modes over one engine**:
+EyeWave therefore takes **two kinds of input over one engine**:
 
-- **Clinical** — sphere, cylinder, axis, add. What is written on a prescription.
-- **Aberrometric** — individual Zernike coefficients up to the 6th radial order.
-
-Change one and the other updates, which makes the relationship between them visible rather
-than theoretical.
+- **Clinical** — sphere, cylinder and axis. What is written on a prescription.
+- **Aberrometric** — the 3rd- and 4th-order Zernike coefficients glasses cannot correct.
 
 ### Pupil size matters more than anything
 
@@ -86,9 +91,11 @@ Physics code fails silently. EyeWave defends against that on three levels:
    first zero at `1.22 λ/D`. Tests assert this numerically.
 2. **Basis orthonormality.** Zernike polynomials satisfy `∬ Z_i Z_j dA = π δ_ij` over the unit
    disc. Numerical integration of the implemented basis must reproduce that identity.
-3. **Cross-validation against Python.** Reference PSFs and MTFs are generated with
-   `numpy`/`scipy` in [`validation/`](validation/), exported as fixtures, and compared against
-   the TypeScript engine in CI.
+3. **Independent routes to the same answer.** The FFT is checked against a direct DFT, and the
+   ray and wave models against the centroid theorem. Cross-validation against `numpy`/`scipy`
+   is planned for 1.0.
+
+Every push runs the whole suite before the demo is updated.
 
 Unit discipline is enforced in the type system: optical path difference, wavelength, phase,
 pupil coordinates and visual angle are distinct branded types, so mixing micrometres with
@@ -103,10 +110,9 @@ radians is a compile error rather than a plausible-looking wrong picture.
 | Language | TypeScript (strict) | Unit-safety in numerical code |
 | Build | Vite | Fast HMR, trivial static deploy |
 | UI | React | Controls, panels, presets |
-| Rendering | Canvas 2D → WebGL2 | 2D is enough for the MVP; GPU when resolution demands it |
+| Rendering | Canvas 2D | Enough for images of this size |
 | Numerics | Hand-written Cooley–Tukey FFT | Written from scratch, on purpose — Fourier optics is the point |
-| Tests | Vitest | Analytic and fixture-based numerical assertions |
-| Reference | Python (numpy/scipy) | Independent implementation for cross-validation |
+| Tests | Vitest | Analytic numerical assertions |
 
 No runtime dependency does the optics for us. The FFT, the Zernike basis and the propagation
 are all implemented in this repository.
@@ -123,13 +129,15 @@ src/
     wavefront.ts     coefficient set → sampled W(x,y) over the pupil
     fft.ts           Cooley–Tukey radix-2, 1-D and 2-D
     psf.ts           complex pupil → PSF, with correct physical scaling
-    metrics.ts       RMS, Strehl, MTF, encircled energy
+    geometric.ts     ray-traced PSF
+    optotype.ts      tumbling E and acuity chart
+    convolution.ts   scene ⊛ PSF, as the patient sees it
+    pupilScaling.ts  coefficients from one pupil size to another
     units.ts         branded numeric types
-  render/      colour maps, canvas painting, axis scaling
-  viz/         wavefront / PSF / MTF visual components
-  ui/          controls, presets, layout
+  app/         the React simulator
+  bench/       development bench
+  render/      colour maps, canvas painting
 tests/         numerical test suites
-validation/    Python reference notebooks and generated fixtures
 docs/          the mathematics, written out
 ```
 
@@ -148,22 +156,22 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
   - [x] Pupil rescaling between reference and analysis pupils
   - [x] Wavefront map rendering and a development bench
   - [x] FFT and the diffraction PSF, on a fixed angular grid
-  - [ ] Interface proper
-    - [x] React shell: one screen, controls always in reach, Simple and Advanced modes
-    - [x] State, presets from population data, Zernike pyramid, plain-language summary
-    - [x] Optotype simulation by convolution with the PSF, as the patient sees it
-- [ ] **Phase 2 — Metrics & realism.** MTF, Strehl ratio, RMS; convolution with optotypes
-      and a night-driving scene; wavelength dependence.
-- [ ] **Phase 3 — Deeper physics.** Longitudinal chromatic aberration, Stiles–Crawford
-      effect, through-focus PSF, depth of focus.
-- [ ] **Phase 4 — Clinical & educational.** Presets (keratoconus, post-LASIK, cataract),
-      aberrometer CSV import, guided tutorial mode for each Zernike term.
+  - [x] Interface: Simple and Advanced modes, presets, Zernike pyramid, plain-language summary
+  - [x] Acuity chart and letters as the patient sees them, with and without glasses
+- [ ] **Version 1.0**
+  - [x] Live demo and continuous integration
+  - [ ] Pupils up to 8 mm
+  - [ ] "My eye": enter the values from your own aberrometry
+  - [ ] MTF, and cross-validation against Python
+  - [ ] Night scene with starbursts
+- [ ] **Later.** Chromatic aberration, Stiles–Crawford effect, through-focus PSF, after refractive
+      surgery (from published data), aberrometer CSV import, guided tutorial, Portuguese.
 
 ---
 
 ## Running locally
 
-Requires Node.js 20 or newer.
+Requires Node.js 22.12 or newer.
 
 ```bash
 git clone https://github.com/joaoslaurino/eyewave.git
