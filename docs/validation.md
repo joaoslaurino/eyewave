@@ -65,8 +65,22 @@ A normal eye reads 20/15 at 3 mm, 20/23 at 6 mm and, extrapolated, 20/36 at 8 mm
   case. The sign is the usual one for a cone below the centre of the cornea, but
   neither abstract states it.
 
+## Reports of the cornea alone
+
+The average cornea has +0.274 µm of spherical aberration over 6 mm (Beiko et al.,
+2007, 696 eyes) and the average whole eye 0.13 µm, so a typical lens contributes
+about −0.14 µm. "Report of the cornea only" adds that, scaled to the exam's pupil.
+The lens still compensates part of it after myopic LASIK (Benito et al., 2009), but
+loses the ability with age (Artal et al., 2002), which is not modelled.
+
 ## References
 
+- Beiko, G. H. et al. (2007). Journal of Cataract and Refractive Surgery 33(5),
+  848–858. doi:10.1016/j.jcrs.2007.01.035
+- Benito, A. et al. (2009). *Laser in situ keratomileusis disrupts the aberration
+  compensation mechanism of the human eye.* American Journal of Ophthalmology
+  147(3), 424–431. doi:10.1016/j.ajo.2008.09.027
+- Artal, P. et al. (2002). JOSA A 19(1), 137–143. doi:10.1364/josaa.19.000137
 - Smith, G. (1991). *Relation between spherical refractive error and visual
   acuity.* Optometry and Vision Science 68(8), 591–598. Formula taken from later
   papers that quote it.

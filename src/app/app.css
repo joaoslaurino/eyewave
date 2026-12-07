@@ -562,6 +562,28 @@ summary:focus-visible {
   color: var(--muted);
 }
 
+.my-eye label select {
+  width: auto;
+}
+
+.pair span::first-letter {
+  text-transform: uppercase;
+}
+
+.pair span {
+  display: block;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px 64px;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.my-eye select,
+.pair input,
 .field input {
   width: 100%;
   padding: 4px 6px;

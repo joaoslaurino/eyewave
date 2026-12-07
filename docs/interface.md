@@ -87,8 +87,9 @@ vary between eyes and are chosen for illustration.
 The form takes a prescription, in plus or minus cylinder, and the signed third-
 to sixth-order coefficients of a whole-eye aberrometry report, with the pupil
 they were measured over. That pupil replaces the 6 mm reference, and the
-simulation starts there so the result can be compared with the printout. The
-values stay in the page's memory: they are neither sent nor stored.
+simulation starts there so the result can be compared with the printout. Terms
+may be signed or printed as "size @ angle", and a report of the cornea alone can be
+completed with a typical lens (see [validation.md](validation.md)). The values stay in the page's memory: they are neither sent nor stored.
 
 ## Plain language
 
