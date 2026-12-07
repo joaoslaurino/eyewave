@@ -101,6 +101,20 @@ describe('geometric PSF', () => {
     expect(ring(10, 30) / ring(30, 50)).toBeCloseTo(1, 1);
   });
 
+  it('dims rays from the rim by the Stiles-Crawford effect', () => {
+    // With 1 D of defocus a ray from r mm lands r mrad away, so the mean square
+    // spread is the mean square pupil radius the light came from.
+    const set = withRefraction(createCoefficientSet(4, mm(3)), { sphere: diopters(-1), cylinder: diopters(0), axis: deg(180) });
+    const spread = (b: number) => {
+      const { kernel } = geometricPsf(rays, set, arcmin(0.25), 256, undefined, b);
+      expect(sum(kernel)).toBeCloseTo(1, 9);
+      return kernel.reduce((t, v, i) => t + v * (((i % 256) - 128) ** 2 + (Math.floor(i / 256) - 128) ** 2), 0);
+    };
+    const k = 0.05 * Math.LN10 * 9;
+    const expected = (1 / k - 1 / (Math.exp(k) - 1)) / 0.5; // mean r² against a uniform pupil's
+    expect(spread(0.05) / spread(0)).toBeCloseTo(expected, 2);
+  });
+
   it('drops the rays that miss the grid instead of wrapping them round', () => {
     const set = withRefraction(createCoefficientSet(4, mm(3)), {
       sphere: diopters(-6),

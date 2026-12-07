@@ -160,6 +160,9 @@ export interface GeometricPsf {
  *
  * Rays landing beyond the grid are dropped rather than wrapped round, so they
  * can never reappear on the wrong side.
+ *
+ * `stilesCrawford`, per mm², dims a ray r mm from the pupil centre by
+ * 10^(-stilesCrawford r²): cones respond less to light from the pupil's rim.
  */
 export function geometricPsf(
   rays: RayGrid,
@@ -167,6 +170,7 @@ export function geometricPsf(
   sampleAngle: Arcminutes,
   size: number,
   out?: Float64Array,
+  stilesCrawford = 0,
 ): GeometricPsf {
   const kernel = out ?? new Float64Array(size * size);
   if (kernel.length !== size * size) throw new RangeError(`Expected ${size * size} samples.`);
@@ -178,7 +182,8 @@ export function geometricPsf(
   // dW/dx in µm per normalised unit, divided by the radius in mm, is in mrad.
   const toSamples = 1e-3 / set.pupilRadius / arcminToRad(sampleAngle);
   const centre = size / 2;
-  const share = 1 / rays.x.length;
+  const fade = -stilesCrawford * Math.LN10 * set.pupilRadius ** 2;
+  let total = 0;
   // Along a row of rays y is fixed, so each slope is a polynomial in x alone:
   // collect its coefficients once per row, then evaluate by Horner's rule.
   const alongX = new Float64Array(degree + 1);
@@ -199,6 +204,8 @@ export function geometricPsf(
         if (q > 0) alongY[p]! += w * q * y ** (q - 1);
       });
     }
+    const share = fade === 0 ? 1 : Math.exp(fade * (x * x + y * y));
+    total += share;
     let gx = 0;
     let gy = 0;
     for (let d = degree; d >= 0; d--) {
@@ -222,5 +229,6 @@ export function geometricPsf(
     captured += share;
   }
 
-  return { kernel, captured };
+  for (let i = 0; i < kernel.length; i++) kernel[i]! /= total;
+  return { kernel, captured: captured / total };
 }

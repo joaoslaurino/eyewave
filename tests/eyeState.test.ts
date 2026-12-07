@@ -8,7 +8,9 @@ import {
   PRESET_NAMES,
   REFERENCE_PUPIL_DIAMETER,
   CLINIC_PUPIL_DIAMETER,
+  accommodation,
   effectiveDisplay,
+  viewedCoefficients,
   DEFAULT_DISPLAY,
   type EyeState,
 } from '../src/app/state/eye';
@@ -188,6 +190,17 @@ describe('from state to coefficients', () => {
 
     // A preset brings back its own 6 mm.
     expect(eyeReducer(minus, { type: 'reset' }).measuredDiameter).toBe(REFERENCE_PUPIL_DIAMETER);
+  });
+
+  it('lets a young far-sighted eye focus, but not an old one, and never a myope', () => {
+    const at = (sphere: number, age: number) =>
+      apply(initialEyeState, { type: 'setSphere', value: sphere }, { type: 'setAge', value: age });
+    const blur = (state: EyeState) => Math.abs(viewedCoefficients(state).coefficients[defocus]!);
+    expect(blur(at(2, 20))).toBeCloseTo(0, 12);
+    expect(accommodation(at(2, 20))).toBeCloseTo(2, 10);
+    expect(blur(at(2, 65))).toBeCloseTo(blur(at(-2, 65)), 12); // nothing left: 2 D is 2 D
+    expect(accommodation(at(8, 30))).toBeCloseTo(4.75, 10); // only what it can
+    expect(accommodation(at(-2, 10))).toBe(0);
   });
 
   it('makes the Night preset myopic through spherical aberration alone', () => {

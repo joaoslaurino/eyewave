@@ -5,6 +5,8 @@ import {
   MAX_PUPIL_DIAMETER,
   PRESETS,
   PRESET_NAMES,
+  accommodation,
+  focusingReserve,
   type EyeAction,
   type EyeState,
 } from '../state/eye';
@@ -22,6 +24,7 @@ const signed = (unit: string) => (v: number) =>
 
 export function ControlPanel({ state, dispatch }: ControlPanelProps) {
   const selected = state.selectedMode;
+  const focused = accommodation(state);
 
   return (
     <aside className="controls" aria-label="Eye settings">
@@ -134,6 +137,22 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
           onChange={(value) => dispatch({ type: 'setAxis', value })}
           format={(v) => `${v.toFixed(0)}°`}
         />
+        <Slider
+          disabled={state.glasses}
+          label="Age"
+          value={state.age}
+          min={10}
+          max={70}
+          step={1}
+          onChange={(value) => dispatch({ type: 'setAge', value })}
+          format={(v) => `${v}`}
+        />
+        {focused >= 0.125 && (
+          <p className="hint">
+            This eye is focusing away {focused.toFixed(2)} D of far-sightedness by itself. At{' '}
+            {state.age}, it can manage about {focusingReserve(state.age).toFixed(1)} D.
+          </p>
+        )}
       </section>
 
       {state.detail === 'advanced' && (

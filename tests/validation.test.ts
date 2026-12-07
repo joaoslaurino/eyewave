@@ -50,7 +50,7 @@ describe('against measured visual acuity', () => {
 
   /** Strength of the match at every letter size: blurred by the rays, then by diffraction. */
   function matches(set: CoefficientSet): number[] {
-    const { re } = otfOf(geometricPsf(rays, set, ANGLE, N).kernel, N);
+    const { re } = otfOf(geometricPsf(rays, set, ANGLE, N, undefined, 0.05).kernel, N);
     const cutoff = (2 * set.pupilRadius * 1000) / 0.555 / radToArcmin(rad(1));
     const frequency = (k: number) => (k < N / 2 ? k : k - N) / (N * ANGLE);
     for (let i = 0; i < re.length; i++) {
@@ -87,7 +87,7 @@ describe('against measured visual acuity', () => {
         return Math.abs(Math.log10(acuity(eye) / measured)) / 0.1; // a chart line is 0.1 log units
       }),
     );
-    expect(errors.filter((e) => e <= 2).length).toBeGreaterThanOrEqual(12);
+    expect(errors.filter((e) => e <= 2).length).toBeGreaterThanOrEqual(13);
     expect(Math.max(...errors)).toBeLessThan(3);
   }, 60_000);
 

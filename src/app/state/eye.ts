@@ -81,6 +81,8 @@ export interface EyeState {
   readonly sphere: number;
   readonly cylinder: number;
   readonly axis: number;
+  /** Years. Decides how much far-sightedness the eye can focus away by itself. */
+  readonly age: number;
   /** Pupil the higher-order coefficients were measured over, mm. */
   readonly measuredDiameter: number;
   /** Zernike coefficients in µm over the measured pupil, by OSA index. */
@@ -114,6 +116,7 @@ export type EyeAction =
   | { readonly type: 'setSphere'; readonly value: number }
   | { readonly type: 'setCylinder'; readonly value: number }
   | { readonly type: 'setAxis'; readonly value: number }
+  | { readonly type: 'setAge'; readonly value: number }
   | { readonly type: 'setHigherOrder'; readonly j: number; readonly value: number }
   | { readonly type: 'selectMode'; readonly j: number }
   | { readonly type: 'applyPreset'; readonly name: PresetName }
@@ -257,6 +260,7 @@ const BLANK: EyeState = {
   sphere: 0,
   cylinder: 0,
   axis: 180,
+  age: 30,
   measuredDiameter: REFERENCE_PUPIL_DIAMETER,
   higherOrder: new Array<number>(modeCount(MAX_ORDER)).fill(0),
   selectedMode: osaIndex(3, -1),
@@ -288,6 +292,8 @@ export function eyeReducer(state: EyeState, action: EyeAction): EyeState {
       return { ...state, cylinder: action.value, preset: null };
     case 'setAxis':
       return { ...state, axis: action.value, preset: null };
+    case 'setAge':
+      return { ...state, age: action.value };
     case 'setHigherOrder': {
       if (!EDITABLE_MODES.includes(action.j)) return state;
       const higherOrder = state.higherOrder.slice();
@@ -312,6 +318,9 @@ export function eyeReducer(state: EyeState, action: EyeAction): EyeState {
         // Start at the exam's own pupil, where the result can be compared with it.
         pupilDiameter: action.measuredDiameter,
         measuredDiameter: action.measuredDiameter,
+        // The chart answers the first question: which line can I read?
+        target: 'Chart',
+        zoom: 1,
         higherOrder,
         selectedMode: strongestMode(higherOrder),
         preset: null,
@@ -339,12 +348,34 @@ export function eyeReducer(state: EyeState, action: EyeAction): EyeState {
 /* -------------------------------------------------------------------------- */
 
 /**
+ * Dioptres of far-sightedness an eye can focus away in comfort: half of its
+ * amplitude of accommodation, which Hofstetter's formula puts at 18.5 - 0.3 age.
+ */
+export function focusingReserve(age: number): number {
+  return Math.max(0, (18.5 - 0.3 * age) / 2);
+}
+
+/** Dioptres the eye is focusing away now. It can only add power, so it never helps a myope. */
+export function accommodation(state: EyeState): number {
+  if (state.glasses) return 0;
+  const set = eyeCoefficients(state);
+  const farSighted = (-4 * Math.sqrt(3) * set.coefficients[osaIndex(2, 0)]!) / set.pupilRadius ** 2;
+  return Math.min(Math.max(0, farSighted), focusingReserve(state.age));
+}
+
+/**
  * The coefficients actually seen through: with glasses, only the higher orders
- * the best spectacle correction leaves behind.
+ * the best spectacle correction leaves behind; without, what the eye cannot
+ * focus away by itself.
  */
 export function viewedCoefficients(state: EyeState): CoefficientSet {
   const set = eyeCoefficients(state);
-  return state.glasses ? higherOrderOnly(set) : set;
+  if (state.glasses) return higherOrderOnly(set);
+  return withAddedRefraction(set, {
+    sphere: diopters(-accommodation(state)),
+    cylinder: diopters(0),
+    axis: deg(180),
+  });
 }
 
 /** The higher-order coefficients as measured. */

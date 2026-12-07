@@ -169,7 +169,7 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
   - [x] Validation against `numpy` and clinical data
   - [ ] MTF chart
   - [ ] Night scene with starbursts
-- [ ] **Later.** Chromatic aberration, Stiles–Crawford effect, through-focus PSF, after refractive
+- [ ] **Later.** Chromatic aberration, through-focus PSF, after refractive
       surgery (from published data), aberrometer CSV import, guided tutorial, Portuguese.
 
 ---

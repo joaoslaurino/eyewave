@@ -73,6 +73,9 @@ const RAYS_ACROSS = 700;
 export const VIEW_SAMPLES = 480;
 export const CHART_VIEW_SAMPLES = 568;
 
+/** Typical Stiles-Crawford coefficient of the fovea, per mm². Part of seeing, so only ray images use it. */
+const STILES_CRAWFORD = 0.05;
+
 /** Samples shown for the point-of-light thumbnail: 16′ across. */
 const POINT_THUMBNAIL = 160;
 
@@ -274,14 +277,14 @@ export class Simulator {
     if (display === 'rays') {
       const { strehl, aliased } = computePsf(engine, coefficients, this.strehlPsf);
       const diagnostics = { strehl, aliased, spill: 0, outOfRange: false };
-      const { kernel } = geometricPsf(this.rays, coefficients, scene.sampleAngle, size, this.kernel);
+      const { kernel } = geometricPsf(this.rays, coefficients, scene.sampleAngle, size, this.kernel, STILES_CRAWFORD);
 
       // The point thumbnail always uses the letter sampling, scaled to its own
       // peak, or a widely spread one would be invisible.
       const pointKernel =
         scene.sampleAngle === SAMPLE_ANGLE
           ? kernel
-          : geometricPsf(this.rays, coefficients, SAMPLE_ANGLE, size, this.image).kernel;
+          : geometricPsf(this.rays, coefficients, SAMPLE_ANGLE, size, this.image, STILES_CRAWFORD).kernel;
       const psf = scaledCrop(pointKernel, size, POINT_THUMBNAIL);
       if (!scene.spectrum) return { ...diagnostics, view: scaledCrop(kernel, size, view), psf };
 

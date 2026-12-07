@@ -116,6 +116,11 @@ angular deviation is $-\nabla W$. Binning about 385 000 rays on the angular grid
 gives the geometric PSF — the limit of wave optics as $\lambda \to 0$. A perfect
 eye sends every ray to one point, so its letter is exactly the letter.
 
+Rays from the pupil's rim count for less. That is the **Stiles–Crawford effect**:
+cones respond best to light through the pupil centre, by a factor
+$10^{-0.05 r^2}$ at $r$ mm. It belongs to seeing rather than to the light on the
+retina, so the wave displays leave it out.
+
 The slope is evaluated exactly. A Zernike polynomial of order $n$ is a
 polynomial of degree $n$ in $x$ and $y$, so each mode is converted once, by a
 least-squares fit that is exact up to rounding, into monomial weights; the

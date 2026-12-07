@@ -50,6 +50,12 @@ adding the prescription. Consequently:
 
 All three statements are tests.
 
+### Far-sighted eyes focus by themselves
+
+Without glasses, a far-sighted eye adds power until its spherical equivalent is
+zero or its reserve runs out. The reserve falls with the age slider. An eye can
+only add power, so this never helps a myope.
+
 ## Presets
 
 | Preset | Pupil | Prescription | Higher order |
@@ -153,7 +159,7 @@ time and always the latest request, so the sliders never wait for it.
 
 ## Simple and Advanced
 
-Simple shows the presets, the pupil and the prescription — four sliders. Advanced
+Simple shows the presets, the pupil, the prescription and the age — five sliders. Advanced
 adds the Zernike pyramid, where a mode is picked and a single slider edits it,
 and the RMS figures. The pyramid is built from `modesUpTo` and `osaIndex`, so it
 cannot disagree with the indexing used everywhere else; a dot marks the modes
