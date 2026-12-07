@@ -147,6 +147,17 @@ all such a grid can hold. Larger refractive errors need more pupil samples, or a
 geometric-optics treatment, and the simulator must say so rather than draw
 the wrapped result.
 
+## The MTF
+
+The modulation transfer function is the contrast the optics keep at each spatial
+frequency: the modulus of the transform of the PSF, 1 at zero. Advanced charts it,
+averaged over every orientation, beside the closed form for a perfect pupil. The
+strokes of a 20/20 letter repeat 30 times per degree.
+
+It survives the aliasing above. That transform is the autocorrelation of the pupil
+function, which zero padding preserves exactly, and up to 60 cycles per degree it
+compares pupil points close enough for their phase difference to be well sampled.
+
 ## How it is verified
 
 **The Airy pattern.** A uniform circular pupil has the closed-form PSF

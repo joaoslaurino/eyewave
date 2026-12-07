@@ -24,6 +24,7 @@ import {
 } from '../core/convolution';
 import { snellenChart, snellenE, type ChartLine } from '../core/optotype';
 import { drawLamp, lampAngle, starburst } from '../core/nightLight';
+import { radialMtf, type Mtf } from '../core/mtf';
 import { createRayGrid, geometricPsf } from '../core/geometric';
 import { createCoefficientSet, type CoefficientSet } from '../core/wavefront';
 import { cropCentre } from '../render/field';
@@ -36,7 +37,7 @@ import { DEFAULT_LIGHT, MAX_ORDER, type Display, type Light, type Target, type Z
  */
 export const SIMULATION_SIZE = 1024;
 export const SAMPLE_ANGLE: Arcminutes = arcmin(0.1);
-/** Grid of the wave PSF that only measures the Strehl ratio beside a ray image. */
+/** Grid of the wave PSF that only measures the Strehl ratio and MTF beside a ray image. */
 const STREHL_SIZE = 512;
 export const WAVELENGTH = um(0.555);
 
@@ -104,6 +105,8 @@ export interface SimulationResult {
   readonly eye: Float64Array;
   /** The eye's image of a point, POINT_THUMBNAIL samples across, whatever the target. */
   readonly psf: Float64Array;
+  /** Contrast the optics keep, diffraction included. */
+  readonly mtf: Mtf;
   readonly strehl: number;
   /** The phase steps more than half a wave between pupil samples. */
   readonly aliased: boolean;
@@ -140,6 +143,7 @@ interface PerfectReference {
 
 interface Rendered {
   readonly view: Float64Array;
+  readonly mtf: Mtf;
   readonly psf: Float64Array;
   readonly strehl: number;
   readonly aliased: boolean;
@@ -214,6 +218,7 @@ export class Simulator {
       perfect: this.perfectView,
       eye: eye.view,
       psf: eye.psf,
+      mtf: eye.mtf,
       strehl: eye.strehl,
       aliased: eye.aliased,
       spill: eye.spill,
@@ -297,8 +302,9 @@ export class Simulator {
     const scene = this.sceneFor(target);
 
     if (display === 'rays') {
-      const { strehl, aliased } = computePsf(engine, coefficients, this.strehlPsf);
-      const diagnostics = { strehl, aliased, spill: 0, outOfRange: false };
+      const { strehl, aliased, intensity } = computePsf(engine, coefficients, this.strehlPsf);
+      const mtf = radialMtf(intensity, STREHL_SIZE, SAMPLE_ANGLE);
+      const diagnostics = { strehl, aliased, mtf, spill: 0, outOfRange: false };
       const { kernel } = geometricPsf(this.rays, coefficients, scene.sampleAngle, size, this.kernel, STILES_CRAWFORD);
 
       // The point thumbnail always uses the letter sampling, scaled to its own
@@ -325,7 +331,8 @@ export class Simulator {
 
     const reference = this.referenceFor(engine, engine.sampling.pupilDiameter);
     const result = computePsf(engine, coefficients, this.psf);
-    const diagnostics = { strehl: result.strehl, aliased: result.aliased };
+    const mtf = radialMtf(result.intensity, size, SAMPLE_ANGLE);
+    const diagnostics = { strehl: result.strehl, aliased: result.aliased, mtf };
     perceivedPsf(result.intensity, size, this.kernel);
     // Spill past the room around the scene would wrap round into view.
     const spill = scene.spectrum ? energyOutside(this.kernel, size, size / 2 - scene.halfExtent) : 0;

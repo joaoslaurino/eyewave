@@ -293,6 +293,81 @@ summary:focus-visible {
   border: 1px solid var(--line);
 }
 
+.insight-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+
+.insight-row .insight {
+  flex: 1 1 320px;
+}
+
+.mtf {
+  flex: 0 1 372px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.mtf figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.mtf-legend,
+.mtf-axis {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mtf .key {
+  display: inline-block;
+  width: 14px;
+  margin: 0 4px 3px 8px;
+  border-top: 2px solid var(--accent);
+}
+
+.mtf .key.perfect {
+  border-top: 2px dashed var(--muted);
+}
+
+.mtf svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.mtf svg text {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.mtf svg path {
+  fill: none;
+  stroke-width: 2;
+  stroke: var(--accent);
+}
+
+.mtf svg path.perfect {
+  stroke: var(--muted);
+  stroke-dasharray: 4 3;
+}
+
+.mtf .grid {
+  stroke: var(--line);
+}
+
+.mtf .marker {
+  stroke: var(--muted);
+  opacity: 0.5;
+}
+
 .insight p {
   margin: 0;
 }

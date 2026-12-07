@@ -13,6 +13,7 @@ import {
 import type { SimulationResult } from '../simulation';
 import { describeFocus, describeHigherOrder, describeSharpness, summarise } from '../describe';
 import { useElementSide } from '../useElementSide';
+import { MtfChart } from './MtfChart';
 import { SceneCanvas } from './SceneCanvas';
 
 interface SimulationViewProps {
@@ -211,16 +212,19 @@ export function SimulationView({ state, coefficients, simulation, dispatch }: Si
         />
       </div>
 
-      <div className="insight">
-        <p>{describeSharpness(simulation.strehl, !simulation.aliased)}</p>
-        <p>{describeFocus(summary)}</p>
-        <p>{describeHigherOrder(summary)}</p>
-        {state.detail === 'advanced' && (
-          <p className="insight-numbers">
-            Pupil {state.pupilDiameter.toFixed(1)} mm · Strehl {simulation.strehl.toFixed(3)} · RMS{' '}
-            {summary.totalRms.toFixed(3)} µm · higher-order RMS {summary.higherOrderRms.toFixed(3)} µm
-          </p>
-        )}
+      <div className="insight-row">
+        <div className="insight">
+          <p>{describeSharpness(simulation.strehl, !simulation.aliased)}</p>
+          <p>{describeFocus(summary)}</p>
+          <p>{describeHigherOrder(summary)}</p>
+          {state.detail === 'advanced' && (
+            <p className="insight-numbers">
+              Pupil {state.pupilDiameter.toFixed(1)} mm · Strehl {simulation.strehl.toFixed(3)} · RMS{' '}
+              {summary.totalRms.toFixed(3)} µm · higher-order RMS {summary.higherOrderRms.toFixed(3)} µm
+            </p>
+          )}
+        </div>
+        {state.detail === 'advanced' && <MtfChart mtf={simulation.mtf} pupil={state.pupilDiameter} />}
       </div>
       <p className="fine-print">
         Showing {what}, {simulation.viewField.toFixed(0)}′ across on a {GRID_SPACING}′ grid
