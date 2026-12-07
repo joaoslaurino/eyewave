@@ -193,6 +193,18 @@ stays available as a choice in Advanced, labelled as the light on the retina.
   D. R. (2004). *Neural compensation for the eye's optical aberrations.* Journal
   of Vision 4(4), 281–287.
 
+## A light at night
+
+The lamp is a 15 cm disc, about a headlight, 10 to 500 m away. A ghost sits at a
+fixed **angle** from its source, while the lamp's own angle shrinks with distance:
+near by they overlap into a blur, far away they come apart. A real lamp is far
+brighter than any screen, so its luminance is multiplied and the image clipped at
+white, which is what makes faint halos visible.
+
+The **starburst** is drawn, not predicted. Its spikes come from fine structure in
+the lens, cornea and tear film that aberrometers do not measure. The slider moves
+a share of the light into sixty fixed spikes, to be matched by eye.
+
 ## Performance
 
 On the simulator's 1024 × 1024 grid a frame costs one forward and one inverse

@@ -135,9 +135,11 @@ export function SimulationView({ state, coefficients, simulation, dispatch }: Si
   const what =
     simulation.target === 'Chart'
       ? 'an acuity chart, 20/70 to 20/20'
-      : simulation.letterHeight === null
-        ? 'a single point of light'
-        : `a ${simulation.target} letter, ${simulation.letterHeight}′ tall`;
+      : simulation.target === 'Light'
+        ? `a lamp ${state.light.distance.toFixed(0)} m away`
+        : simulation.letterHeight === null
+          ? 'a single point of light'
+          : `a ${simulation.target} letter, ${simulation.letterHeight}′ tall`;
 
   return (
     <section className="simulation" aria-labelledby="simulation-title">
@@ -224,7 +226,7 @@ export function SimulationView({ state, coefficients, simulation, dispatch }: Si
         Showing {what}, {simulation.viewField.toFixed(0)}′ across on a {GRID_SPACING}′ grid
         {zoom > 0 && <>, drawn about ×{Math.round(zoom)} larger than it would look from 60 cm</>}, at
         555 nm. {wording.method}
-        {state.target === 'Chart' && chosen !== 'rays' && ' The chart is always traced as rays.'}{' '}
+        {simulation.display !== chosen && ' This target is always traced as rays.'}{' '}
         <strong>An educational simulation, not a diagnosis or a forecast of surgery.</strong>
       </p>
     </section>

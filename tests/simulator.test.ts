@@ -166,6 +166,27 @@ describe('rays, the default', () => {
   });
 });
 
+describe('a lamp at night', () => {
+  const run = (distance: number, brightness = 1, starburst = 0, set = perfectEye(6)) =>
+    simulator.run('Light', set, 'rays', 1, { distance, brightness, starburst });
+
+  it('shrinks with distance as a 15 cm lamp does', () => {
+    for (const distance of [10, 50]) {
+      const radius = ((0.15 / 2 / distance) * 180 * 60) / Math.PI / CHART_SAMPLE_ANGLE;
+      expect(sum(run(distance).eye) / (Math.PI * radius ** 2)).toBeCloseTo(1, 1);
+    }
+  });
+
+  it('moves light into the starburst without adding any, and only for this eye', () => {
+    const plain = run(50);
+    const spiky = run(50, 1, 0.3);
+    expect(sum(spiky.eye) / sum(plain.eye)).toBeCloseTo(1, 5); // the spikes' tips just leave the view
+    expect(max(spiky.eye)).toBeLessThan(0.9); // above 0.7, as the spikes start on the lamp itself
+    expect(max(spiky.perfect)).toBeCloseTo(1, 9);
+    expect(max(run(50, 8).perfect)).toBeCloseTo(8, 8);
+  });
+});
+
 describe('waves, compensated', () => {
   it('shows a perfect eye\'s 20/20 letter nearly sharp, sharper than the optical image', () => {
     for (const pupil of [4, 6]) {

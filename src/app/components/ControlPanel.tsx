@@ -61,6 +61,46 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
         <MyEyeForm dispatch={dispatch} />
       </section>
 
+      {state.target === 'Light' && (
+        <section className="control-group">
+          <h2>Light at night</h2>
+          <Slider
+            label="Distance"
+            value={Math.log10(state.light.distance)}
+            min={1}
+            max={2.7}
+            step={0.02}
+            onChange={(v) => dispatch({ type: 'setLight', light: { distance: 10 ** v } })}
+            format={(v) => `${(10 ** v).toFixed(0)} m`}
+            ends={['Near', 'Far']}
+          />
+          <Slider
+            label="Brightness"
+            value={Math.log2(state.light.brightness)}
+            min={0}
+            max={12}
+            step={0.25}
+            onChange={(v) => dispatch({ type: 'setLight', light: { brightness: 2 ** v } })}
+            format={(v) => `×${(2 ** v).toFixed(0)}`}
+            ends={['Like a page', 'Dazzling']}
+          />
+          <Slider
+            label="Starburst"
+            value={state.light.starburst}
+            min={0}
+            max={0.5}
+            step={0.01}
+            onChange={(starburst) => dispatch({ type: 'setLight', light: { starburst } })}
+            format={(v) => `${(100 * v).toFixed(0)}%`}
+          />
+          <p className="hint">
+            A headlight-sized lamp. Ghosts keep their angle as it moves away while the lamp
+            shrinks, so they separate. The starburst is a drawing to adjust by eye: no exam
+            measures what causes it.
+          </p>
+        </section>
+      )}
+
       <section className="control-group">
         <h2>Pupil</h2>
         <Slider

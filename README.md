@@ -168,7 +168,7 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
   - [x] "My eye": enter the values from your own aberrometry
   - [x] Validation against `numpy` and clinical data
   - [ ] MTF chart
-  - [ ] Night scene with starbursts
+  - [x] A light at night, with distance, glare and starbursts
 - [ ] **Later.** Chromatic aberration, through-focus PSF, after refractive
       surgery (from published data), aberrometer CSV import, guided tutorial, Portuguese.
 

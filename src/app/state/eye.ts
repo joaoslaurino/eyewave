@@ -52,8 +52,20 @@ export const PRESET_NAMES = [
 ] as const;
 export type PresetName = (typeof PRESET_NAMES)[number];
 
-export const TARGETS = ['Chart', '20/20', '20/40', '20/70', '20/100', 'Point'] as const;
+export const TARGETS = ['Chart', '20/20', '20/40', '20/70', '20/100', 'Point', 'Light'] as const;
 export type Target = (typeof TARGETS)[number];
+
+/** The lamp of the 'Light' target. */
+export interface Light {
+  /** Metres. */
+  readonly distance: number;
+  /** Luminance, in multiples of the screen's white. */
+  readonly brightness: number;
+  /** Fraction of the light thrown into the starburst's spikes. */
+  readonly starburst: number;
+}
+
+export const DEFAULT_LIGHT: Light = { distance: 50, brightness: 32, starburst: 0 };
 
 /** Magnification of the view: ×1 shows the whole simulated field. */
 export const ZOOMS = [1, 2, 4] as const;
@@ -99,6 +111,7 @@ export interface EyeState {
   readonly glasses: boolean;
   readonly target: Target;
   readonly zoom: Zoom;
+  readonly light: Light;
   readonly detail: Detail;
   /** Only offered in Advanced; Simple always uses the default. */
   readonly display: Display;
@@ -132,6 +145,7 @@ export type EyeAction =
   | { readonly type: 'reset' }
   | { readonly type: 'setTarget'; readonly target: Target }
   | { readonly type: 'setZoom'; readonly zoom: Zoom }
+  | { readonly type: 'setLight'; readonly light: Partial<Light> }
   | { readonly type: 'setGlasses'; readonly glasses: boolean }
   | { readonly type: 'setDetail'; readonly detail: Detail }
   | { readonly type: 'setDisplay'; readonly display: Display };
@@ -268,6 +282,7 @@ const BLANK: EyeState = {
   glasses: false,
   target: 'Chart',
   zoom: 1,
+  light: DEFAULT_LIGHT,
   detail: 'simple',
   display: 'rays',
 };
@@ -331,6 +346,8 @@ export function eyeReducer(state: EyeState, action: EyeAction): EyeState {
       return { ...state, target: action.target };
     case 'setZoom':
       return { ...state, zoom: action.zoom };
+    case 'setLight':
+      return { ...state, light: { ...state.light, ...action.light } };
     case 'setGlasses':
       return { ...state, glasses: action.glasses };
     case 'setDetail':

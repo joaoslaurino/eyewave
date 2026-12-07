@@ -23,11 +23,12 @@ import {
   spectrumOf,
 } from '../core/convolution';
 import { snellenChart, snellenE, type ChartLine } from '../core/optotype';
+import { drawLamp, lampAngle, starburst } from '../core/nightLight';
 import { createRayGrid, geometricPsf } from '../core/geometric';
 import { createCoefficientSet, type CoefficientSet } from '../core/wavefront';
 import { cropCentre } from '../render/field';
 import { arcmin, mm, um, type Arcminutes } from '../core/units';
-import { MAX_ORDER, type Display, type Target, type Zoom } from './state/eye';
+import { DEFAULT_LIGHT, MAX_ORDER, type Display, type Light, type Target, type Zoom } from './state/eye';
 
 /**
  * Transform grid, angular sampling and wavelength of the simulator: a 102′
@@ -49,7 +50,10 @@ export const CHART_SAMPLE_ANGLE: Arcminutes = arcmin(0.2);
 export const CHART_LINES: readonly number[] = [70, 50, 40, 30, 25, 20];
 const CHART_WIDTH = 90;
 
-type Letter = Exclude<Target, 'Point' | 'Chart'>;
+type Letter = Exclude<Target, 'Point' | 'Chart' | 'Light'>;
+
+/** Scenes drawn at the chart's scale, and so always traced as rays. */
+const isWide = (target: Target) => target === 'Chart' || target === 'Light';
 
 /** Letter heights: a 20/x letter subtends 5 x / 20 arcminutes. */
 export const LETTER_HEIGHT: Readonly<Record<Letter, Arcminutes>> = {
@@ -155,6 +159,8 @@ export class Simulator {
   private engine: PsfEngine | null = null;
   private readonly scenes = new Map<Target, Scene>();
   private chartLines: readonly ChartLine[] = [];
+  private lampDistance = DEFAULT_LIGHT.distance;
+  private starburst: Float64Array | null = null;
   private reference: PerfectReference | null = null;
   private perfectKey = '';
   private perfectView: Float64Array | null = null;
@@ -172,21 +178,29 @@ export class Simulator {
     coefficients: CoefficientSet,
     display: Display = 'rays',
     zoom: Zoom = 1,
+    light: Light = DEFAULT_LIGHT,
   ): SimulationResult {
+    if (target === 'Light' && light.distance !== this.lampDistance) {
+      this.scenes.delete('Light');
+      this.lampDistance = light.distance;
+    }
     const pupilDiameter = 2 * coefficients.pupilRadius;
-    const used: Display = target === 'Chart' ? 'rays' : display;
+    const used: Display = isWide(target) ? 'rays' : display;
     const engine = this.engineFor(pupilDiameter, used === 'rays' ? STREHL_SIZE : SIMULATION_SIZE);
-    const view = (target === 'Chart' ? CHART_VIEW_SAMPLES : VIEW_SAMPLES) / zoom;
+    const view = (isWide(target) ? CHART_VIEW_SAMPLES : VIEW_SAMPLES) / zoom;
 
-    const eye = this.render(engine, target, coefficients, used, view);
+    const eye = this.render(engine, target, coefficients, used, view, light.starburst);
 
     // As rays, a perfect eye looks the same through any pupil.
-    const key = `${used === 'rays' ? '' : pupilDiameter}|${target}|${used}|${view}`;
+    const key = `${used === 'rays' ? '' : pupilDiameter}|${target}|${used}|${view}|${target === 'Light' ? `${light.distance}|${light.brightness}` : ''}`;
     if (key !== this.perfectKey || !this.perfectView) {
       const perfect = createCoefficientSet(MAX_ORDER, mm(pupilDiameter / 2));
       this.perfectView = this.render(engine, target, perfect, used, view).view.slice();
+      if (target === 'Light') brighten(this.perfectView, light.brightness);
       this.perfectKey = key;
     }
+
+    if (target === 'Light') brighten(eye.view, light.brightness);
 
     const sampleAngle = this.sceneFor(target).sampleAngle;
     return {
@@ -194,7 +208,7 @@ export class Simulator {
       view,
       sampleAngle,
       viewField: arcmin(view * sampleAngle),
-      letterHeight: target === 'Point' || target === 'Chart' ? null : LETTER_HEIGHT[target],
+      letterHeight: target === 'Point' || target === 'Chart' || target === 'Light' ? null : LETTER_HEIGHT[target],
       chartLines: target === 'Chart' ? this.chartLines : null,
       display: used,
       perfect: this.perfectView,
@@ -223,6 +237,13 @@ export class Simulator {
     const size = SIMULATION_SIZE;
     if (target === 'Point') {
       scene = { spectrum: null, sampleAngle: SAMPLE_ANGLE, halfExtent: 0 };
+    } else if (target === 'Light') {
+      const diameter = lampAngle(this.lampDistance);
+      scene = {
+        spectrum: spectrumOf(drawLamp(size, CHART_SAMPLE_ANGLE, diameter), size),
+        sampleAngle: CHART_SAMPLE_ANGLE,
+        halfExtent: diameter / CHART_SAMPLE_ANGLE / 2,
+      };
     } else if (target === 'Chart') {
       const chart = snellenChart(size, CHART_SAMPLE_ANGLE, CHART_LINES, CHART_WIDTH);
       this.chartLines = chart.lines;
@@ -270,6 +291,7 @@ export class Simulator {
     coefficients: CoefficientSet,
     display: Display,
     view: number,
+    burst = 0,
   ): Rendered {
     const size = SIMULATION_SIZE;
     const scene = this.sceneFor(target);
@@ -288,6 +310,10 @@ export class Simulator {
       const psf = scaledCrop(pointKernel, size, POINT_THUMBNAIL);
       if (!scene.spectrum) return { ...diagnostics, view: scaledCrop(kernel, size, view), psf };
 
+      if (target === 'Light' && burst > 0) {
+        this.starburst ??= starburst(size, scene.sampleAngle);
+        for (let i = 0; i < kernel.length; i++) kernel[i] = (1 - burst) * kernel[i]! + burst * this.starburst[i]!;
+      }
       convolveSpectrum(scene.spectrum, kernel, size, this.image, this.scratch);
       return { ...diagnostics, view: cropCentre(this.image, size, view), psf };
     }
@@ -333,6 +359,11 @@ function peakOf(values: Float64Array): number {
   let peak = -Infinity;
   for (let i = 0; i < values.length; i++) if (values[i]! > peak) peak = values[i]!;
   return peak;
+}
+
+/** Scales a lamp's image to its brightness; the display then clips at white, as a glare does. */
+function brighten(image: Float64Array, brightness: number): void {
+  for (let i = 0; i < image.length; i++) image[i]! *= brightness;
 }
 
 /** The central `crop` window of a kernel, scaled so its peak is 1. */

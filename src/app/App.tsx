@@ -19,7 +19,7 @@ export function App() {
 
   // What is actually looked through: with glasses, only the higher orders.
   const coefficients = useMemo(() => viewedCoefficients(state), [state]);
-  const simulation = useSimulation(state.target, coefficients, effectiveDisplay(state), state.zoom);
+  const simulation = useSimulation(state.target, coefficients, effectiveDisplay(state), state.zoom, state.light);
 
   return (
     <div className="app">
