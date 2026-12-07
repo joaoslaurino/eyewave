@@ -201,9 +201,8 @@ export const PRESETS: Readonly<Record<PresetName, PresetEye>> = {
     sphere: 0,
     cylinder: 0,
     axis: 180,
-    // ILLUSTRATIVE, pending a verified source: keratoconus is dominated by
-    // vertical coma an order of magnitude above normal. The sign and size used
-    // here have not yet been checked against a published ocular data set.
+    // Milder than average: Pantanelli et al. (2007) found a mean higher-order
+    // RMS of 2.24 µm over 6 mm, mostly vertical coma. See docs/validation.md.
     higherOrder: { ...TYPICAL_HIGHER_ORDER, [osaIndex(3, -1)]: -1.0 },
   },
   Night: {

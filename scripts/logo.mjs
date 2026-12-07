@@ -19,29 +19,95 @@ writeFileSync(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">\n${dots.join('\n')}\n</svg>\n`,
 );
 
-// The README banner: every mode as its wavefront map, on a transparent background.
-const width = 640;
-const height = 560;
-const step = width / 5;
-const radius = step * 0.45;
-const rows = Buffer.alloc(height * (1 + width * 4)); // each PNG row starts with a filter byte, 0
-for (const { n, m } of modes) {
-  const cx = width / 2 + (m * step) / 2;
-  const cy = radius + 2 + (n * (height - 2 * radius - 4)) / 4;
-  const at = (x, y) => (n === 0 ? 0 : zernike.zernike(n, m, Math.min(1, Math.hypot(x, y)), Math.atan2(y, x)));
-  let peak = 1e-9;
-  for (let x = -1; x <= 1; x += 0.02) {
-    for (let y = -1; y <= 1; y += 0.02) if (Math.hypot(x, y) <= 1) peak = Math.max(peak, Math.abs(at(x, y)));
-  }
-  for (let py = Math.floor(cy - radius - 1); py <= cy + radius + 1; py++) {
-    for (let px = Math.floor(cx - radius - 1); px <= cx + radius + 1; px++) {
-      const x = px + 0.5 - cx;
-      const y = cy - py - 0.5;
-      const alpha = Math.min(1, Math.max(0, radius + 0.5 - Math.hypot(x, y))); // antialiased rim
-      if (alpha === 0) continue;
-      const rgb = colour.coolWarm((at(x / radius, y / radius) / peak + 1) / 2);
-      rows.set([...rgb.map(Math.round), Math.round(255 * alpha)], py * (1 + width * 4) + 1 + px * 4);
+// The README banner: a wavefront, and the modes that add up to it. Drawn at
+// three times its size and averaged down, which smooths every edge.
+const width = 1500;
+const height = 640;
+const scale = 3;
+const big = width * scale;
+const canvas = new Uint8ClampedArray(big * height * scale * 4);
+const put = (x, y, rgb) => canvas.set([...rgb, 255], (Math.round(y) * big + Math.round(x)) * 4);
+
+/** Fills a disc, asking `paint` for the colour at each point of the unit disc. */
+function disc(cx, cy, r, paint) {
+  for (let y = -r; y <= r; y += 1 / scale) {
+    for (let x = -r; x <= r; x += 1 / scale) {
+      const rho = Math.hypot(x, y) / r;
+      if (rho <= 1) put((cx + x) * scale, (cy + y) * scale, paint(rho, Math.atan2(-y, x)));
     }
+  }
+}
+function bar(cx, cy, w, h) {
+  for (let y = -h / 2; y < h / 2; y += 1 / scale) {
+    for (let x = -w / 2; x < w / 2; x += 1 / scale) put((cx + x) * scale, (cy + y) * scale, [139, 148, 158]);
+  }
+}
+
+// Coefficients by OSA index: mostly defocus, with astigmatism, coma and the rest.
+const weights = [0, 0.1, 0.1, 0.22, 0.75, -0.18, 0.12, 0.3, -0.12, -0.1, 0.03, 0.04, 0.1, -0.05, 0.04];
+const radii = 46;
+modes.forEach(({ n, m }, j) => {
+  const cx = 1120 + m * 72;
+  const cy = 60 + n * 130;
+  const at = (rho, theta) => (j === 0 ? 0 : Math.sign(weights[j]) * zernike.zernike(n, m, rho, theta));
+  let peak = 1e-9;
+  for (let k = 0; k <= 40; k++) for (let t = 0; t < 48; t++) peak = Math.max(peak, Math.abs(at(k / 40, (t * Math.PI) / 24)));
+  disc(cx, cy, radii, (rho, theta) => colour.coolWarm((at(rho, theta) / peak + 1) / 2));
+  if (m < n) {
+    bar(cx + 72, cy, 20, 4);
+    bar(cx + 72, cy, 4, 20);
+  }
+});
+bar(735, 308, 54, 8);
+bar(735, 332, 54, 8);
+
+// The surface, seen from above at an angle; nearer points overwrite farther ones.
+const surface = (rho, theta) => modes.reduce((sum, { n, m }, j) => sum + weights[j] * zernike.zernike(n, m, rho, theta), 0);
+let low = Infinity;
+let high = -Infinity;
+const points = [];
+for (let k = 0; k <= 900; k++) {
+  for (let t = 0; t < 5400; t++) {
+    const rho = k / 900;
+    const theta = (t * Math.PI) / 2700;
+    const z = surface(rho, theta);
+    low = Math.min(low, z);
+    high = Math.max(high, z);
+    points.push(rho, theta, z);
+  }
+}
+const depth = new Float32Array(big * height * scale).fill(-Infinity);
+const turn = 0.5;
+for (let i = 0; i < points.length; i += 3) {
+  const [rho, theta, z] = [points[i], points[i + 1], (points[i + 2] - low) / (high - low)];
+  const x = rho * Math.cos(theta + turn);
+  const near = -rho * Math.sin(theta + turn);
+  const px = Math.round((360 + x * 300) * scale);
+  const py = Math.round((430 + near * 130 - z * 270) * scale);
+  const ring = Math.abs(rho * 8 - Math.round(rho * 8)) < 0.018;
+  const spoke = rho > 0.12 && Math.abs(Math.sin(theta * 12)) * rho < 0.03;
+  const shade = (ring || spoke ? 0.72 : 1) * (0.88 + 0.12 * x);
+  const rgb = colour.coolWarm(z).map((c) => c * shade);
+  for (let dy = 0; dy < 4; dy++) {
+    for (let dx = 0; dx < 2; dx++) {
+      const at = (py + dy) * big + px + dx;
+      if (near < depth[at]) continue;
+      depth[at] = near;
+      canvas.set([...rgb, 255], at * 4);
+    }
+  }
+}
+
+const rows = Buffer.alloc(height * (1 + width * 4)); // each PNG row starts with a filter byte, 0
+for (let y = 0; y < height; y++) {
+  for (let x = 0; x < width; x++) {
+    const total = [0, 0, 0, 0];
+    for (let k = 0; k < scale * scale; k++) {
+      const from = ((y * scale + Math.floor(k / scale)) * big + x * scale + (k % scale)) * 4;
+      for (let c = 0; c < 4; c++) total[c] += canvas[from + c];
+    }
+    const covered = total[3] / 255 || 1;
+    rows.set([...total.slice(0, 3).map((v) => Math.round(v / covered)), Math.round(total[3] / scale ** 2)], y * (1 + width * 4) + 1 + x * 4);
   }
 }
 
@@ -58,7 +124,7 @@ header.writeUInt32BE(width, 0);
 header.writeUInt32BE(height, 4);
 header.set([8, 6], 8); // 8 bits per channel, RGBA
 writeFileSync(
-  'docs/images/zernike-pyramid.png',
+  'docs/images/wavefront-sum.png',
   Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', header),

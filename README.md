@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/zernike-pyramid.png" width="260" alt="The Zernike pyramid: fifteen wavefront shapes, orders 0 to 4" />
+  <img src="docs/images/wavefront-sum.png" width="760" alt="A wavefront, and the fifteen Zernike modes that add up to it" />
 </p>
 
 # EyeWave
@@ -95,9 +95,9 @@ Physics code fails silently. EyeWave defends against that on three levels:
    first zero at `1.22 λ/D`. Tests assert this numerically.
 2. **Basis orthonormality.** Zernike polynomials satisfy `∬ Z_i Z_j dA = π δ_ij` over the unit
    disc. Numerical integration of the implemented basis must reproduce that identity.
-3. **Independent routes to the same answer.** The FFT is checked against a direct DFT, and the
-   ray and wave models against the centroid theorem. Cross-validation against `numpy`/`scipy`
-   is planned for 1.0.
+3. **Independent checks.** The PSF and MTF match a separate `numpy` program to ten decimals,
+   astigmatism follows the opticians' clock-dial rule, and the acuity lost to defocus is mostly
+   within two chart lines of clinical data. Results and limits: [`docs/validation.md`](docs/validation.md).
 
 Every push runs the whole suite before the demo is updated.
 
@@ -166,7 +166,8 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
   - [x] Live demo and continuous integration
   - [x] Pupils up to 8 mm
   - [x] "My eye": enter the values from your own aberrometry
-  - [ ] MTF, and cross-validation against Python
+  - [x] Validation against `numpy` and clinical data
+  - [ ] MTF chart
   - [ ] Night scene with starbursts
 - [ ] **Later.** Chromatic aberration, Stiles–Crawford effect, through-focus PSF, after refractive
       surgery (from published data), aberrometer CSV import, guided tutorial, Portuguese.

@@ -73,10 +73,8 @@ aberration 0.13 µm, oblique trefoil 0.11 µm. Only spherical aberration has a
 clearly non-zero signed mean, and it is positive; the signs of coma and trefoil
 vary between eyes and are chosen for illustration.
 
-**The keratoconus value is illustrative and pending a verified source.**
-Keratoconic eyes are dominated by vertical coma roughly an order of magnitude
-above normal, but the figure and its sign have not yet been checked against a
-published whole-eye data set. It is marked as such in the code.
+**The keratoconus value** is milder than the published average; see
+[validation.md](validation.md#where-the-presets-come-from).
 
 ## My eye
 
