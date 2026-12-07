@@ -318,9 +318,6 @@ export function eyeReducer(state: EyeState, action: EyeAction): EyeState {
         // Start at the exam's own pupil, where the result can be compared with it.
         pupilDiameter: action.measuredDiameter,
         measuredDiameter: action.measuredDiameter,
-        // The chart answers the first question: which line can I read?
-        target: 'Chart',
-        zoom: 1,
         higherOrder,
         selectedMode: strongestMode(higherOrder),
         preset: null,
