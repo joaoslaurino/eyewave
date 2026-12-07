@@ -23,7 +23,7 @@ import {
   spectrumOf,
 } from '../core/convolution';
 import { snellenChart, snellenE, type ChartLine } from '../core/optotype';
-import { drawLamp, lampAngle, starburst } from '../core/nightLight';
+import { drawLamp, lampAngle } from '../core/nightLight';
 import { radialMtf, type Mtf } from '../core/mtf';
 import { createRayGrid, geometricPsf } from '../core/geometric';
 import { createCoefficientSet, type CoefficientSet } from '../core/wavefront';
@@ -164,7 +164,6 @@ export class Simulator {
   private readonly scenes = new Map<Target, Scene>();
   private chartLines: readonly ChartLine[] = [];
   private lampDistance = DEFAULT_LIGHT.distance;
-  private starburst: { spikes: number; kernel: Float64Array } | null = null;
   private reference: PerfectReference | null = null;
   private perfectKey = '';
   private perfectView: Float64Array | null = null;
@@ -305,7 +304,16 @@ export class Simulator {
       const { strehl, aliased, intensity } = computePsf(engine, coefficients, this.strehlPsf);
       const mtf = radialMtf(intensity, STREHL_SIZE, SAMPLE_ANGLE);
       const diagnostics = { strehl, aliased, mtf, spill: 0, outOfRange: false };
-      const { kernel } = geometricPsf(this.rays, coefficients, scene.sampleAngle, size, this.kernel, STILES_CRAWFORD);
+      const ripple = target === 'Light' ? light?.ripple : undefined;
+      const { kernel } = geometricPsf(
+        this.rays,
+        coefficients,
+        scene.sampleAngle,
+        size,
+        this.kernel,
+        STILES_CRAWFORD,
+        ripple,
+      );
 
       // The point thumbnail always uses the letter sampling, scaled to its own
       // peak, or a widely spread one would be invisible.
@@ -316,15 +324,6 @@ export class Simulator {
       const psf = scaledCrop(pointKernel, size, POINT_THUMBNAIL);
       if (!scene.spectrum) return { ...diagnostics, view: scaledCrop(kernel, size, view), psf };
 
-      if (target === 'Light' && light && light.starburst > 0) {
-        if (this.starburst?.spikes !== light.spikes) {
-          this.starburst = { spikes: light.spikes, kernel: starburst(size, scene.sampleAngle, light.spikes) };
-        }
-        const spiky = this.starburst.kernel;
-        for (let i = 0; i < kernel.length; i++) {
-          kernel[i] = (1 - light.starburst) * kernel[i]! + light.starburst * spiky[i]!;
-        }
-      }
       convolveSpectrum(scene.spectrum, kernel, size, this.image, this.scratch);
       return { ...diagnostics, view: cropCentre(this.image, size, view), psf };
     }

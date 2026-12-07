@@ -142,6 +142,17 @@ export function createRayGrid(across: number): RayGrid {
   return { x: Float64Array.from(xs), y: Float64Array.from(ys) };
 }
 
+/**
+ * A fine ripple round the pupil, as the crystalline lens's fibres leave:
+ * amplitude · (r / 3 mm)⁴ · cos(lines · θ), in µm. Aberrometers do not resolve it.
+ * With spherical aberration it gathers the spread light into that many lines,
+ * the starburst; an amplitude near 4 / lines² of the spherical error focuses them.
+ */
+export interface Ripple {
+  readonly amplitude: number;
+  readonly lines: number;
+}
+
 export interface GeometricPsf {
   /** Perceived-orientation spread, centred at (size/2, size/2); sums to `captured`. */
   readonly kernel: Float64Array;
@@ -171,6 +182,7 @@ export function geometricPsf(
   size: number,
   out?: Float64Array,
   stilesCrawford = 0,
+  ripple?: Ripple,
 ): GeometricPsf {
   const kernel = out ?? new Float64Array(size * size);
   if (kernel.length !== size * size) throw new RangeError(`Expected ${size * size} samples.`);
@@ -184,6 +196,8 @@ export function geometricPsf(
   const centre = size / 2;
   const fade = -stilesCrawford * Math.LN10 * set.pupilRadius ** 2;
   let total = 0;
+  const wave = ripple ? ripple.amplitude * (set.pupilRadius / 3) ** 4 : 0;
+  const lines = ripple?.lines ?? 0;
   // Along a row of rays y is fixed, so each slope is a polynomial in x alone:
   // collect its coefficients once per row, then evaluate by Horner's rule.
   const alongX = new Float64Array(degree + 1);
@@ -211,6 +225,15 @@ export function geometricPsf(
     for (let d = degree; d >= 0; d--) {
       gx = gx * x + alongX[d]!;
       gy = gy * x + alongY[d]!;
+    }
+
+    if (wave !== 0) {
+      const theta = Math.atan2(y, x);
+      const cubed = wave * (x * x + y * y) ** 1.5;
+      const outward = 4 * cubed * Math.cos(lines * theta);
+      const around = -lines * cubed * Math.sin(lines * theta);
+      gx += outward * Math.cos(theta) - around * Math.sin(theta);
+      gy += outward * Math.sin(theta) + around * Math.cos(theta);
     }
 
     const column = centre - gx * toSamples;

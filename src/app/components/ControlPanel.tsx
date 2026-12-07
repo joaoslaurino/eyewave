@@ -85,29 +85,29 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
             ends={['Like a page', 'Dazzling']}
           />
           <Slider
-            label="Starburst"
-            value={state.light.starburst}
+            label="Lens ripple"
+            value={state.light.ripple.amplitude}
             min={0}
-            max={0.5}
-            step={0.01}
-            onChange={(starburst) => dispatch({ type: 'setLight', light: { starburst } })}
-            format={(v) => `${(100 * v).toFixed(0)}%`}
+            max={0.15}
+            step={0.005}
+            onChange={(amplitude) => dispatch({ type: 'setLight', light: { ripple: { ...state.light.ripple, amplitude } } })}
+            format={(v) => `${v.toFixed(3)} µm`}
           />
           <Slider
-            disabled={state.light.starburst === 0}
+            disabled={state.light.ripple.amplitude === 0}
             label="Lines"
-            value={state.light.spikes}
+            value={state.light.ripple.lines}
             min={8}
             max={60}
             step={1}
-            onChange={(spikes) => dispatch({ type: 'setLight', light: { spikes } })}
+            onChange={(lines) => dispatch({ type: 'setLight', light: { ripple: { ...state.light.ripple, lines } } })}
             format={(v) => `${v}`}
-            ends={['Few, thick', 'Many, thin']}
           />
           <p className="hint">
-            A headlight-sized lamp. Ghosts keep their angle as it moves away while the lamp
-            shrinks, so they separate. The starburst is a drawing to adjust by eye: no exam
-            measures what causes it.
+            A headlight-sized lamp. Ghosts keep their angle as it moves away while the lamp shrinks,
+            so they separate. Fine ripples in the eye’s lens gather light spread by spherical
+            aberration into a starburst. Exams do not measure them, so set their strength and
+            number by eye; the starburst’s size comes from your aberrations and pupil.
           </p>
         </section>
       )}

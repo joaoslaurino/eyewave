@@ -7,13 +7,14 @@
  */
 
 import { modeCount, osaIndex } from '../../core/zernike';
-import { deg, diopters, mm, um } from '../../core/units';
+import { deg, diopters, mm, um, type Millimeters } from '../../core/units';
 import {
   createCoefficientSet,
   withAddedRefraction,
   withCoefficient,
   type CoefficientSet,
 } from '../../core/wavefront';
+import type { Ripple } from '../../core/geometric';
 import { scaleCoefficients } from '../../core/pupilScaling';
 import { toNegativeCylinder, zernikeToRefraction, type SpheroCylinder } from '../../core/refraction';
 
@@ -35,6 +36,13 @@ export const MAX_PUPIL_DIAMETER = 8;
  * (Thibos et al. 2004). A wider pupil then adds night myopia.
  */
 export const CLINIC_PUPIL_DIAMETER = 2;
+
+/**
+ * Glasses computed from a wavefront, such as i.Scription, focus a wide pupil as
+ * a whole, so their prescription includes night myopia. 5 mm is an assumption:
+ * we found no published figure for the pupil they use.
+ */
+export const WAVEFRONT_GLASSES_DIAMETER = 5;
 
 /** Modes the "beyond glasses" panel edits: third to sixth order. */
 export const EDITABLE_MODES: readonly number[] = Array.from(
@@ -61,13 +69,11 @@ export interface Light {
   readonly distance: number;
   /** Luminance, in multiples of the screen's white. */
   readonly brightness: number;
-  /** Fraction of the light thrown into the starburst's spikes. */
-  readonly starburst: number;
-  /** How many spikes; fewer are thicker. */
-  readonly spikes: number;
+  /** Fine structure of the lens, which turns spherical aberration into a starburst. */
+  readonly ripple: Ripple;
 }
 
-export const DEFAULT_LIGHT: Light = { distance: 50, brightness: 32, starburst: 0, spikes: 20 };
+export const DEFAULT_LIGHT: Light = { distance: 50, brightness: 32, ripple: { amplitude: 0, lines: 20 } };
 
 /** Magnification of the view: ×1 shows the whole simulated field. */
 export const ZOOMS = [1, 2, 4] as const;
@@ -95,6 +101,8 @@ export interface EyeState {
   readonly sphere: number;
   readonly cylinder: number;
   readonly axis: number;
+  /** The prescription was computed from a wavefront over a wide pupil. */
+  readonly wavefrontGlasses: boolean;
   /** Years. Decides how much far-sightedness the eye can focus away by itself. */
   readonly age: number;
   /** Pupil the higher-order coefficients were measured over, mm. */
@@ -137,6 +145,7 @@ export type EyeAction =
       readonly sphere: number;
       readonly cylinder: number;
       readonly axis: number;
+      readonly wavefrontGlasses?: boolean;
       readonly measuredDiameter: number;
       readonly higherOrder: Readonly<Record<number, number>>;
     }
@@ -244,6 +253,7 @@ function applyPreset(state: EyeState, name: PresetName): EyeState {
     sphere: preset.sphere,
     cylinder: preset.cylinder,
     axis: preset.axis,
+    wavefrontGlasses: false,
     measuredDiameter: REFERENCE_PUPIL_DIAMETER,
     higherOrder,
     selectedMode: strongestMode(higherOrder),
@@ -272,6 +282,7 @@ const BLANK: EyeState = {
   sphere: 0,
   cylinder: 0,
   axis: 180,
+  wavefrontGlasses: false,
   age: 30,
   measuredDiameter: REFERENCE_PUPIL_DIAMETER,
   higherOrder: new Array<number>(modeCount(MAX_ORDER)).fill(0),
@@ -328,6 +339,7 @@ export function eyeReducer(state: EyeState, action: EyeAction): EyeState {
       return {
         ...state,
         ...rx,
+        wavefrontGlasses: action.wavefrontGlasses ?? false,
         // Start at the exam's own pupil, where the result can be compared with it.
         pupilDiameter: action.measuredDiameter,
         measuredDiameter: action.measuredDiameter,
@@ -374,8 +386,9 @@ function withGlasses(state: EyeState): EyeState {
 
 /** Dioptres the eye is focusing away now. It can only add power, so it never helps a myope. */
 export function accommodation(state: EyeState): number {
-  const set = eyeCoefficients(withGlasses(state));
-  const farSighted = (-4 * Math.sqrt(3) * set.coefficients[osaIndex(2, 0)]!) / set.pupilRadius ** 2;
+  // It focuses the centre of the pupil, where the prescription is defined.
+  const { sphere, cylinder } = refractionOver(eyeCoefficients(withGlasses(state)), mm(CLINIC_PUPIL_DIAMETER / 2));
+  const farSighted = sphere + cylinder / 2;
   return Math.min(Math.max(0, farSighted), focusingReserve(state.age));
 }
 
@@ -402,22 +415,28 @@ function measuredHigherOrder(state: EyeState): CoefficientSet {
 }
 
 /**
- * The second-order error the higher-order terms induce at the clinic pupil,
- * expressed as a prescription.
+ * The second-order error the higher-order terms induce over the pupil the
+ * prescription refers to, expressed as a prescription.
  *
  * Rescaling to a smaller pupil hands part of spherical aberration over to
  * defocus, and part of secondary astigmatism over to astigmatism. A refraction
  * done at that pupil would absorb exactly this amount, so it is the eye's zero.
  */
 export function inducedRefraction(state: EyeState): SpheroCylinder {
-  const atClinic = scaleCoefficients(measuredHigherOrder(state), mm(CLINIC_PUPIL_DIAMETER / 2));
+  const radius = mm((state.wavefrontGlasses ? WAVEFRONT_GLASSES_DIAMETER : CLINIC_PUPIL_DIAMETER) / 2);
+  return refractionOver(measuredHigherOrder(state), radius);
+}
+
+/** The sphere and cylinder that fit a wavefront over its central `radius`. */
+export function refractionOver(set: CoefficientSet, radius: Millimeters): SpheroCylinder {
+  const fitted = scaleCoefficients(set, radius);
   return zernikeToRefraction(
     {
-      obliqueAstigmatism: um(atClinic.coefficients[osaIndex(2, -2)]!),
-      defocus: um(atClinic.coefficients[osaIndex(2, 0)]!),
-      verticalAstigmatism: um(atClinic.coefficients[osaIndex(2, 2)]!),
+      obliqueAstigmatism: um(fitted.coefficients[osaIndex(2, -2)]!),
+      defocus: um(fitted.coefficients[osaIndex(2, 0)]!),
+      verticalAstigmatism: um(fitted.coefficients[osaIndex(2, 2)]!),
     },
-    mm(CLINIC_PUPIL_DIAMETER / 2),
+    radius,
   );
 }
 

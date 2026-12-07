@@ -10,6 +10,7 @@ import {
   CLINIC_PUPIL_DIAMETER,
   accommodation,
   effectiveDisplay,
+  refractionOver,
   viewedCoefficients,
   DEFAULT_DISPLAY,
   type EyeState,
@@ -200,6 +201,27 @@ describe('from state to coefficients', () => {
     expect(blur(at(2, 65))).toBeCloseTo(blur(at(-2, 65)), 12); // nothing left: 2 D is 2 D
     expect(accommodation(at(8, 30))).toBeCloseTo(4.75, 10); // only what it can
     expect(accommodation(at(-2, 10))).toBe(0);
+  });
+
+  it('focuses the centre of the pupil, whatever the rim does', () => {
+    // Negative spherical aberration makes a wide pupil far-sighted as a whole,
+    // but its centre is already in focus, so there is nothing to focus away.
+    const eye = apply(initialEyeState, { type: 'setHigherOrder', j: spherical, value: -0.3 }, { type: 'setPupil', value: 6 });
+    expect(accommodation(eye)).toBeCloseTo(0, 10);
+  });
+
+  it('reads wavefront-based glasses as mostly night myopia', () => {
+    // In focus at its centre, this eye would be given these glasses for a 5 mm pupil.
+    const aberrations = { [spherical]: 0.4 };
+    const centred = { type: 'setEye', sphere: 0, cylinder: 0, axis: 0, measuredDiameter: 6, higherOrder: aberrations } as const;
+    const given = refractionOver(eyeCoefficients(eyeReducer(initialEyeState, centred)), mm(2.5));
+    expect(given.sphere).toBeLessThan(-0.4);
+
+    const eye = eyeReducer(initialEyeState, { ...centred, sphere: given.sphere, wavefrontGlasses: true });
+    const seen = (glasses: boolean) => viewedCoefficients(eyeReducer(eye, { type: 'setGlasses', glasses })).coefficients[defocus]!;
+    const inFocus = eyeCoefficients(eyeReducer(initialEyeState, centred)).coefficients[defocus]!;
+    expect(seen(false)).toBeCloseTo(inFocus, 10); // without them the centre is in focus
+    expect(seen(true)).toBeCloseTo(inFocus, 10); // with them a young eye refocuses
   });
 
   it('makes the Night preset myopic through spherical aberration alone', () => {

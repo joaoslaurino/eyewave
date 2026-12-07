@@ -151,3 +151,53 @@ describe('geometric PSF', () => {
     expect(wy / expected).toBeLessThan(1.02);
   });
 });
+
+describe('starbursts', () => {
+  const size = 512;
+  const angle = arcmin(0.25);
+  const rays = createRayGrid(500);
+  const lines = 16;
+
+  /** In focus at its centre, with a post-LASIK amount of spherical aberration: 0.5 µm over 6 mm. */
+  function eye(pupil: number, spherical = 0.5) {
+    const c = spherical * (pupil / 6) ** 4;
+    // Z(4,0) carries -6√5 ρ²; √15 of Z(2,0) = √3 (2ρ² - 1) cancels it, leaving pure r⁴.
+    return withCoefficient(withCoefficient(createCoefficientSet(4, mm(pupil / 2)), osaIndex(4, 0), um(c)), osaIndex(2, 0), um(Math.sqrt(15) * c));
+  }
+  /** Ripple that focuses the lines: 4 / lines² of the spherical error at the rim. */
+  const ripple = { amplitude: (4 * 6 * Math.sqrt(5) * 0.5) / lines ** 2, lines };
+  const psf = (pupil: number, spherical?: number) =>
+    geometricPsf(rays, eye(pupil, spherical), angle, size, undefined, 0, ripple).kernel;
+
+  /** Light by direction, in a ring between two radii in arcminutes. */
+  function ring(kernel: Float64Array, from: number, to: number) {
+    const bins = new Array<number>(lines * 8).fill(0);
+    kernel.forEach((v, i) => {
+      const x = (i % size) - size / 2;
+      const y = Math.floor(i / size) - size / 2;
+      const r = Math.hypot(x, y) * angle;
+      if (r < from || r > to) return;
+      const turn = Math.atan2(y, x) / (2 * Math.PI) + 1;
+      bins[Math.round(turn * bins.length) % bins.length]! += v;
+    });
+    return bins;
+  }
+
+  it('gathers spherical aberration into as many separate lines as the lens has ripples', () => {
+    const bins = ring(psf(6), 10, 18);
+    const peak = Math.max(...bins);
+    const starts = bins.filter((v, i) => v > peak / 2 && bins.at(i - 1)! <= peak / 2);
+    expect(starts).toHaveLength(lines);
+    expect(Math.min(...bins)).toBeLessThan(peak / 5); // darker between them
+  });
+
+  it('needs the spherical aberration, and a wide pupil', () => {
+    const beyond = (kernel: Float64Array, radius: number) => sum(Float64Array.from(ring(kernel, radius, 1000)));
+    expect(beyond(psf(6), 5)).toBeGreaterThan(0.3);
+    expect(beyond(psf(6, 0), 5)).toBeLessThan(0.01);
+    // Xu et al. (2018, 2019): none below 3 mm, about 1.5 degrees across at 7 mm after LASIK.
+    expect(beyond(psf(3), 5)).toBe(0);
+    expect(beyond(psf(7), 40)).toBeGreaterThan(0);
+    expect(beyond(psf(7), 50)).toBe(0);
+  });
+});

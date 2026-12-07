@@ -167,8 +167,8 @@ describe('rays, the default', () => {
 });
 
 describe('a lamp at night', () => {
-  const run = (distance: number, brightness = 1, starburst = 0, set = perfectEye(6)) =>
-    simulator.run('Light', set, 'rays', 1, { distance, brightness, starburst, spikes: 20 });
+  const run = (distance: number, brightness = 1) =>
+    simulator.run('Light', perfectEye(6), 'rays', 1, { distance, brightness, ripple: { amplitude: 0, lines: 20 } });
 
   it('shrinks with distance as a 15 cm lamp does', () => {
     for (const distance of [10, 50]) {
@@ -177,12 +177,7 @@ describe('a lamp at night', () => {
     }
   });
 
-  it('moves light into the starburst without adding any, and only for this eye', () => {
-    const plain = run(50);
-    const spiky = run(50, 1, 0.3);
-    expect(sum(spiky.eye) / sum(plain.eye)).toBeCloseTo(1, 5); // the spikes' tips just leave the view
-    expect(max(spiky.eye)).toBeLessThan(0.9); // above 0.7, as the spikes start on the lamp itself
-    expect(max(spiky.perfect)).toBeCloseTo(1, 9);
+  it('is as bright as asked', () => {
     expect(max(run(50, 8).perfect)).toBeCloseTo(8, 8);
   });
 });

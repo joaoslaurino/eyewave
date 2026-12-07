@@ -50,10 +50,17 @@ before adding the prescription. Consequently:
 
 All three statements are tests.
 
+### Wavefront-based glasses
+
+Lenses such as i.Scription are computed to focus a wide pupil as a whole, so their
+prescription includes the night myopia the model already adds. Marked as such, it is
+read over 5 mm instead of the centre. That pupil is an assumption: we found no
+published figure.
+
 ### Far-sighted eyes focus by themselves
 
-Without glasses, a far-sighted eye adds power until its spherical equivalent is
-zero or its reserve runs out. The reserve falls with the age slider. An eye can
+A far-sighted eye adds power until the centre of its pupil is in focus or its
+reserve runs out. The reserve falls with the age slider. An eye can
 only add power, so this never helps a myope.
 
 ## Presets
@@ -101,6 +108,7 @@ pupil: 6.0            # the pupil used in the exam, mm (required)
 sphere: -1.00
 cylinder: -0.50
 axis: 90
+wavefront glasses: no # yes for lenses such as i.Scription
 cornea only: yes      # if the device measured only the cornea
 3,1: 0.20 @ 270       # a term printed as size @ angle
 4,0: 0.30             # spherical terms have no angle

@@ -154,7 +154,7 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
 ## Roadmap
 
 - [x] **Phase 0 — Foundation.** Repository, tooling, project structure, unit system.
-- [ ] **Phase 1 — MVP.** Real-time and usable.
+- [x] **Phase 1 — MVP.** Real-time and usable.
   - [x] Zernike basis, OSA/ANSI, validated by orthonormality
   - [x] Refraction ↔ Zernike, via power vectors
   - [x] Wavefront sampling with a precomputed basis, RMS and peak-to-valley
@@ -163,15 +163,19 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
   - [x] FFT and the diffraction PSF, on a fixed angular grid
   - [x] Interface: Simple and Advanced modes, presets, Zernike pyramid, plain-language summary
   - [x] Acuity chart and letters as the patient sees them, with and without glasses
-- [ ] **Version 1.0**
+- [x] **Version 1.0**
   - [x] Live demo and continuous integration
   - [x] Pupils up to 8 mm
   - [x] "My eye": enter the values from your own aberrometry
   - [x] Validation against `numpy` and clinical data
   - [x] MTF chart
   - [x] A light at night, with distance, glare and starbursts
-- [ ] **Later.** Chromatic aberration, through-focus PSF, after refractive
-      surgery (from published data), importing aberrometers' own files, guided tutorial, Portuguese.
+- [ ] **Later**
+  - [ ] A My eye window with a picture of each Zernike mode beside its value
+  - [ ] Corneas after refractive surgery: treated zone, transition and centring, from published data
+  - [ ] See your own photo through the simulated eye
+  - [ ] Importing aberrometers' own files, a guided tutorial, Portuguese
+  - [ ] Chromatic aberration, through-focus PSF
 
 ---
 

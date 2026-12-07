@@ -67,7 +67,7 @@ export function MyEyeForm({ dispatch }: { dispatch: Dispatch<EyeAction> }) {
   const [angles, setAngles] = useState(false);
   const [imported, setImported] = useState('');
   // Each import builds a new form, so its inputs start from the file's values.
-  const [filled, setFilled] = useState<FilledForm & { key: number }>({ key: 0, angles: false, cornea: false, values: {} });
+  const [filled, setFilled] = useState<FilledForm & { key: number }>({ key: 0, angles: false, cornea: false, wavefrontGlasses: false, values: {} });
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
@@ -96,6 +96,7 @@ export function MyEyeForm({ dispatch }: { dispatch: Dispatch<EyeAction> }) {
       sphere: value('sphere'),
       cylinder: value('cylinder'),
       axis: value('axis'),
+      wavefrontGlasses: form.has('wavefrontGlasses'),
       measuredDiameter,
       higherOrder: form.has('cornea') ? withTypicalLens(measured, measuredDiameter) : measured,
     });
@@ -130,6 +131,14 @@ export function MyEyeForm({ dispatch }: { dispatch: Dispatch<EyeAction> }) {
           <Field name="sphere" label="Sphere" unit="D" min={-20} max={20} />
           <Field name="cylinder" label="Cylinder" unit="D" min={-10} max={10} />
           <Field name="axis" label="Axis" unit="°" min={0} max={180} />
+          <label>
+            <span>Wavefront-based glasses</span>
+            <input type="checkbox" name="wavefrontGlasses" defaultChecked={filled.wavefrontGlasses} />
+          </label>
+          <p className="hint">
+            Tick this for lenses such as i.Scription. They are computed for a wide pupil, so part of
+            the prescription is night myopia. We assume 5 mm.
+          </p>
 
           <p className="hint">
             From your aberrometry report. Enter one eye at a time, and copy the pupil it was measured

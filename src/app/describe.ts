@@ -5,12 +5,9 @@
  * translated, without touching any layout.
  */
 
-import { osaIndex } from '../core/zernike';
-import { zernikeToRefraction } from '../core/refraction';
 import { higherOrderRms, rmsFromCoefficients, type CoefficientSet } from '../core/wavefront';
-import { scaleCoefficients } from '../core/pupilScaling';
-import { mm, um } from '../core/units';
-import { CLINIC_PUPIL_DIAMETER } from './state/eye';
+import { mm } from '../core/units';
+import { CLINIC_PUPIL_DIAMETER, refractionOver } from './state/eye';
 
 /** Below this spherical equivalent, in dioptres, the eye counts as in focus. */
 const IN_FOCUS = 0.125;
@@ -27,15 +24,7 @@ export interface EyeSummary {
 
 export function summarise(set: CoefficientSet): EyeSummary {
   // The centre sets the focus an eye reads with; a wide pupil's rim adds haze.
-  const centre = scaleCoefficients(set, mm(CLINIC_PUPIL_DIAMETER / 2));
-  const rx = zernikeToRefraction(
-    {
-      obliqueAstigmatism: um(centre.coefficients[osaIndex(2, -2)] ?? 0),
-      defocus: um(centre.coefficients[osaIndex(2, 0)] ?? 0),
-      verticalAstigmatism: um(centre.coefficients[osaIndex(2, 2)] ?? 0),
-    },
-    centre.pupilRadius,
-  );
+  const rx = refractionOver(set, mm(CLINIC_PUPIL_DIAMETER / 2));
   return {
     sphericalEquivalent: rx.sphere + rx.cylinder / 2,
     cylinder: rx.cylinder,

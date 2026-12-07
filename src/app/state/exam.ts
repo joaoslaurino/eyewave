@@ -39,6 +39,7 @@ export function withTypicalLens(
 export interface FilledForm {
   readonly angles: boolean;
   readonly cornea: boolean;
+  readonly wavefrontGlasses: boolean;
   readonly values: Readonly<Record<string, number>>;
 }
 
@@ -47,6 +48,7 @@ export interface Exam {
   readonly sphere: number;
   readonly cylinder: number;
   readonly axis: number;
+  readonly wavefrontGlasses: boolean;
   readonly measuredDiameter: number;
   readonly higherOrder: Readonly<Record<number, number>>;
 }
@@ -71,7 +73,7 @@ export function parseExam(text: string): Exam {
   const pairs: Record<string, number> = {}; // terms written as size @ angle
   let signed = false;
   const seen = new Set<string>();
-  let cornea = false;
+  const options = { 'cornea only': false, 'wavefront glasses': false };
 
   text.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/^﻿/, '').replace(/#.*/, '').trim();
@@ -92,9 +94,9 @@ export function parseExam(text: string): Exam {
     if (seen.has(key)) fail('this is already given above.');
     seen.add(key);
 
-    if (name === 'cornea only') {
+    if (name === 'cornea only' || name === 'wavefront glasses') {
       if (!/^(yes|no)$/i.test(value)) fail('expected yes or no.');
-      cornea = value.toLowerCase() === 'yes';
+      options[name] = value.toLowerCase() === 'yes';
       return;
     }
     const limits = FIELDS[name];
@@ -122,6 +124,8 @@ export function parseExam(text: string): Exam {
     }
   });
 
+  const cornea = options['cornea only'];
+  const wavefrontGlasses = options['wavefront glasses'];
   const measuredDiameter = fields.pupil;
   if (measuredDiameter === undefined) throw new Error('The file needs a line such as “pupil: 6”, the pupil used in the exam.');
   // Shown as written when every term fits the size @ angle form, else as signed terms.
@@ -129,10 +133,11 @@ export function parseExam(text: string): Exam {
   const { pupil: _, ...prescription } = fields;
   const signedTerms = Object.fromEntries(Object.entries(terms).map(([j, c]) => [`c${j}`, Number(c.toFixed(3))]));
   return {
-    form: { angles, cornea, values: { ...prescription, measuredDiameter, ...signedTerms, ...pairs } },
+    form: { angles, cornea, wavefrontGlasses, values: { ...prescription, measuredDiameter, ...signedTerms, ...pairs } },
     sphere: fields.sphere ?? 0,
     cylinder: fields.cylinder ?? 0,
     axis: fields.axis ?? 0,
+    wavefrontGlasses,
     measuredDiameter,
     higherOrder: cornea ? withTypicalLens(terms, measuredDiameter) : terms,
   };

@@ -201,9 +201,25 @@ near by they overlap into a blur, far away they come apart. A real lamp is far
 brighter than any screen, so its luminance is multiplied and the image clipped at
 white, which is what makes faint halos visible.
 
-The **starburst** is drawn, not predicted. Its spikes come from fine structure in
-the lens, cornea and tear film that aberrometers do not measure. The slider moves
-a share of the light into a chosen number of spikes, to be matched by eye.
+**Starbursts** come from the aberrations. Spherical aberration spreads the light of
+a wide pupil outwards, and small departures from symmetry gather it into lines:
+caustics of the wavefront (Xu et al., 2019; Barbero et al., 2026). The number of
+lines follows the finest structure round the pupil. Replacing the crystalline lens
+with a plastic one halves it, so much of that structure is in the lens, too fine
+for an aberrometer.
+
+It is modelled as a ripple $a\,(r/3)^4\cos m\theta$ added to the rays. Lines form
+when the ripple is about $4/m^2$ of the spherical error, only 0.06 µm for twenty
+lines. Its strength and number are set by eye. The starburst's size is a prediction:
+with 0.5 µm of spherical aberration over 6 mm, as after some LASIK, about 1.6° across
+at 7 mm, against a measured 1.5° in highly aberrated eyes (Xu et al., 2018).
+
+- Xu, R. et al. (2019). *Psychophysical study of the optical origin of starbursts.*
+  JOSA A 36(4), B97–B102. doi:10.1364/JOSAA.36.000B97
+- Xu, R. et al. (2018). *Reducing starbursts in highly aberrated eyes with pupil
+  miosis.* Ophthalmic and Physiological Optics 38(1), 26–36. doi:10.1111/opo.12420
+- Barbero, S. et al. (2026). *An explanation of the number of peaks and symmetries of
+  starbursts.* Scientific Reports 16, 28404. doi:10.1038/s41598-026-53243-7
 
 ## Performance
 
