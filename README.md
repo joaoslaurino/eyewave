@@ -171,6 +171,7 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
   - [x] MTF chart
   - [x] A light at night, with distance, glare and starbursts
 - [ ] **Later**
+  - [ ] Compare no correction, glasses and a scleral lens, which masks an irregular cornea
   - [ ] A My eye window with a picture of each Zernike mode beside its value
   - [ ] Corneas after refractive surgery: treated zone, transition and centring, from published data
   - [ ] See your own photo through the simulated eye
