@@ -78,6 +78,14 @@ Keratoconic eyes are dominated by vertical coma roughly an order of magnitude
 above normal, but the figure and its sign have not yet been checked against a
 published whole-eye data set. It is marked as such in the code.
 
+## My eye
+
+The form takes a prescription, in plus or minus cylinder, and the signed third-
+and fourth-order coefficients of a whole-eye aberrometry report, with the pupil
+they were measured over. That pupil replaces the 6 mm reference, and the
+simulation starts there so the result can be compared with the printout. The
+values stay in the page's memory: they are neither sent nor stored.
+
 ## Plain language
 
 [`describe.ts`](../src/app/describe.ts) turns the coefficients into sentences,

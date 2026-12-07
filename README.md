@@ -165,7 +165,7 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
 - [ ] **Version 1.0**
   - [x] Live demo and continuous integration
   - [x] Pupils up to 8 mm
-  - [ ] "My eye": enter the values from your own aberrometry
+  - [x] "My eye": enter the values from your own aberrometry
   - [ ] MTF, and cross-validation against Python
   - [ ] Night scene with starbursts
 - [ ] **Later.** Chromatic aberration, Stiles–Crawford effect, through-focus PSF, after refractive

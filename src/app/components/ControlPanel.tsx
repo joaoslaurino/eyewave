@@ -5,10 +5,10 @@ import {
   MAX_PUPIL_DIAMETER,
   PRESETS,
   PRESET_NAMES,
-  REFERENCE_PUPIL_DIAMETER,
   type EyeAction,
   type EyeState,
 } from '../state/eye';
+import { MyEyeForm } from './MyEyeForm';
 import { Slider } from './Slider';
 import { ZernikePyramid } from './ZernikePyramid';
 
@@ -55,6 +55,7 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
         <p className="hint">
           {state.preset ? PRESETS[state.preset].description : 'Your own settings.'}
         </p>
+        <MyEyeForm dispatch={dispatch} />
       </section>
 
       <section className="control-group">
@@ -69,9 +70,9 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
           format={(v) => `${v.toFixed(1)} mm`}
           ends={['Bright day', 'Night']}
         />
-        {state.pupilDiameter > REFERENCE_PUPIL_DIAMETER && state.higherOrder.some((c) => c !== 0) && (
+        {state.pupilDiameter > state.measuredDiameter && state.higherOrder.some((c) => c !== 0) && (
           <p className="hint">
-            An estimate: these aberrations were measured over {REFERENCE_PUPIL_DIAMETER} mm, and
+            An estimate: these aberrations were measured over {state.measuredDiameter} mm, and
             the rim of a wider pupil can differ.
           </p>
         )}
@@ -105,8 +106,8 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
           disabled={state.glasses}
           label="Near- or far-sighted"
           value={state.sphere}
-          min={-4}
-          max={4}
+          min={-10}
+          max={10}
           step={0.25}
           onChange={(value) => dispatch({ type: 'setSphere', value })}
           format={signed('D')}
@@ -116,7 +117,7 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
           disabled={state.glasses}
           label="Astigmatism"
           value={state.cylinder}
-          min={-4}
+          min={-6}
           max={0}
           step={0.25}
           onChange={(value) => dispatch({ type: 'setCylinder', value })}
@@ -140,7 +141,7 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
           <h2>Beyond glasses</h2>
           <p className="hint">
             The imperfections glasses cannot correct. Pick a pattern, then set its strength —
-            measured over a {REFERENCE_PUPIL_DIAMETER} mm pupil, as an aberrometer reports it.
+            measured over a {state.measuredDiameter} mm pupil, as an aberrometer reports it.
           </p>
           <ZernikePyramid
             higherOrder={state.higherOrder}
@@ -150,8 +151,8 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
           <Slider
             label={`${modeName(selected)} (j = ${selected})`}
             value={state.higherOrder[selected]!}
-            min={-1.2}
-            max={1.2}
+            min={-3}
+            max={3}
             step={0.01}
             onChange={(value) => dispatch({ type: 'setHigherOrder', j: selected, value })}
             format={signed('µm')}

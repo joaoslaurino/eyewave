@@ -16,18 +16,17 @@ import {
   type CoefficientSet,
 } from '../../core/wavefront';
 import { scaleCoefficients } from '../../core/pupilScaling';
-import { zernikeToRefraction, type SpheroCylinder } from '../../core/refraction';
+import { toNegativeCylinder, zernikeToRefraction, type SpheroCylinder } from '../../core/refraction';
 
 export const MAX_ORDER = 4;
 
 /**
- * Higher-order coefficients are held over this pupil, the way an aberrometer
- * reports them, and rescaled to the pupil being simulated. 6 mm is the
- * diameter population studies standardise on.
+ * The pupil the presets' higher-order coefficients are given over, the
+ * diameter population studies standardise on. An exam brings its own.
  */
 export const REFERENCE_PUPIL_DIAMETER = 6;
 
-/** A widely dilated young eye. Beyond the reference pupil the higher orders are extrapolated. */
+/** A widely dilated young eye. Beyond the measured pupil the higher orders are extrapolated. */
 export const MAX_PUPIL_DIAMETER = 8;
 
 /**
@@ -82,7 +81,9 @@ export interface EyeState {
   readonly sphere: number;
   readonly cylinder: number;
   readonly axis: number;
-  /** Zernike coefficients in µm over the reference pupil, by OSA index. */
+  /** Pupil the higher-order coefficients were measured over, mm. */
+  readonly measuredDiameter: number;
+  /** Zernike coefficients in µm over the measured pupil, by OSA index. */
   readonly higherOrder: readonly number[];
   /** Mode the single higher-order slider currently edits. */
   readonly selectedMode: number;
@@ -116,6 +117,15 @@ export type EyeAction =
   | { readonly type: 'setHigherOrder'; readonly j: number; readonly value: number }
   | { readonly type: 'selectMode'; readonly j: number }
   | { readonly type: 'applyPreset'; readonly name: PresetName }
+  | {
+      /** An eye typed in from an exam. Cylinder may be in plus or minus form. */
+      readonly type: 'setEye';
+      readonly sphere: number;
+      readonly cylinder: number;
+      readonly axis: number;
+      readonly measuredDiameter: number;
+      readonly higherOrder: Readonly<Record<number, number>>;
+    }
   | { readonly type: 'reset' }
   | { readonly type: 'setTarget'; readonly target: Target }
   | { readonly type: 'setZoom'; readonly zoom: Zoom }
@@ -206,10 +216,13 @@ export const PRESETS: Readonly<Record<PresetName, PresetEye>> = {
   },
 };
 
+function toArray(byMode: Readonly<Record<number, number>>): number[] {
+  return Array.from({ length: modeCount(MAX_ORDER) }, (_, j) => byMode[j] ?? 0);
+}
+
 function applyPreset(state: EyeState, name: PresetName): EyeState {
   const preset = PRESETS[name];
-  const higherOrder = new Array<number>(modeCount(MAX_ORDER)).fill(0);
-  for (const [j, value] of Object.entries(preset.higherOrder)) higherOrder[Number(j)] = value;
+  const higherOrder = toArray(preset.higherOrder);
 
   return {
     ...state,
@@ -217,6 +230,7 @@ function applyPreset(state: EyeState, name: PresetName): EyeState {
     sphere: preset.sphere,
     cylinder: preset.cylinder,
     axis: preset.axis,
+    measuredDiameter: REFERENCE_PUPIL_DIAMETER,
     higherOrder,
     selectedMode: strongestMode(higherOrder),
     preset: name,
@@ -244,6 +258,7 @@ const BLANK: EyeState = {
   sphere: 0,
   cylinder: 0,
   axis: 180,
+  measuredDiameter: REFERENCE_PUPIL_DIAMETER,
   higherOrder: new Array<number>(modeCount(MAX_ORDER)).fill(0),
   selectedMode: osaIndex(3, -1),
   preset: null,
@@ -284,6 +299,25 @@ export function eyeReducer(state: EyeState, action: EyeAction): EyeState {
       return EDITABLE_MODES.includes(action.j) ? { ...state, selectedMode: action.j } : state;
     case 'applyPreset':
       return applyPreset(state, action.name);
+    case 'setEye': {
+      // The sliders use the minus-cylinder form.
+      const rx = toNegativeCylinder({
+        sphere: diopters(action.sphere),
+        cylinder: diopters(action.cylinder),
+        axis: deg(action.axis),
+      });
+      const higherOrder = toArray(action.higherOrder);
+      return {
+        ...state,
+        ...rx,
+        // Start at the exam's own pupil, where the result can be compared with it.
+        pupilDiameter: action.measuredDiameter,
+        measuredDiameter: action.measuredDiameter,
+        higherOrder,
+        selectedMode: strongestMode(higherOrder),
+        preset: null,
+      };
+    }
     case 'reset':
       // The eye goes back to the start; the chosen target, zoom, glasses, level
       // of detail and display are viewing preferences, not part of the eye.
@@ -314,9 +348,9 @@ export function viewedCoefficients(state: EyeState): CoefficientSet {
   return state.glasses ? higherOrderOnly(set) : set;
 }
 
-/** The higher-order coefficients as measured, over the reference pupil. */
+/** The higher-order coefficients as measured. */
 function measuredHigherOrder(state: EyeState): CoefficientSet {
-  let measured = createCoefficientSet(MAX_ORDER, mm(REFERENCE_PUPIL_DIAMETER / 2));
+  let measured = createCoefficientSet(MAX_ORDER, mm(state.measuredDiameter / 2));
   for (const j of EDITABLE_MODES) {
     const value = state.higherOrder[j]!;
     if (value !== 0) measured = withCoefficient(measured, j, um(value));

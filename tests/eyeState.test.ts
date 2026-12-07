@@ -173,6 +173,23 @@ describe('from state to coefficients', () => {
     }
   });
 
+  it('takes an exam as printed: any pupil, plus or minus cylinder', () => {
+    const exam = { type: 'setEye', measuredDiameter: 5, higherOrder: { [coma]: -0.4, [spherical]: 0.3 } } as const;
+    const minus = eyeReducer(normal, { ...exam, sphere: -1, cylinder: -2, axis: 10 });
+    const plus = eyeReducer(normal, { ...exam, sphere: -3, cylinder: 2, axis: 100 });
+    expect(plus).toEqual(minus);
+
+    // At the exam's own pupil the higher orders are the typed ones, unscaled.
+    const { coefficients, pupilRadius } = eyeCoefficients(minus);
+    expect(pupilRadius).toBe(2.5);
+    expect(coefficients[coma]).toBeCloseTo(-0.4, 12);
+    expect(coefficients[spherical]).toBeCloseTo(0.3, 12);
+    expect(coefficients[osaIndex(3, -3)]).toBeCloseTo(0, 12); // nothing left from before
+
+    // A preset brings back its own 6 mm.
+    expect(eyeReducer(minus, { type: 'reset' }).measuredDiameter).toBe(REFERENCE_PUPIL_DIAMETER);
+  });
+
   it('makes the Night preset myopic through spherical aberration alone', () => {
     // No prescription, in focus by day; the larger pupil exposes more of the
     // positive spherical aberration, and the eye becomes short-sighted.
