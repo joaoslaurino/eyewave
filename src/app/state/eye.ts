@@ -349,9 +349,9 @@ export function eyeReducer(state: EyeState, action: EyeAction): EyeState {
       };
     }
     case 'reset':
-      // The eye goes back to the start; the chosen target, zoom, glasses, level
+      // The eye and the lamp go back to the start; the chosen target, zoom, glasses, level
       // of detail and display are viewing preferences, not part of the eye.
-      return applyPreset(state, INITIAL_PRESET);
+      return { ...applyPreset(state, INITIAL_PRESET), light: DEFAULT_LIGHT };
     case 'setTarget':
       return { ...state, target: action.target };
     case 'setZoom':

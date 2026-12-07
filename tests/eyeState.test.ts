@@ -61,13 +61,14 @@ describe('reducer', () => {
     expect(eyeReducer(initialEyeState, { type: 'setHigherOrder', j: coma, value: 0 }).preset).toBeNull();
   });
 
-  it('resets the eye to perfect but keeps the viewing preferences', () => {
+  it('resets the eye to perfect, and the lamp, but keeps the viewing preferences', () => {
     const edited = apply(
       normal,
       { type: 'setTarget', target: '20/40' },
       { type: 'setDetail', detail: 'advanced' },
       { type: 'setSphere', value: -3 },
       { type: 'setPupil', value: 6 },
+      { type: 'setLight', light: { distance: 160, ripple: { amplitude: 0.06, lines: 30 } } },
     );
     const reset = eyeReducer(edited, { type: 'reset' });
     expect(reset).toEqual({ ...initialEyeState, target: '20/40', detail: 'advanced' });

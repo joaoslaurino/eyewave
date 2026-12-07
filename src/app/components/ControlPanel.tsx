@@ -1,6 +1,7 @@
 import type { Dispatch } from 'react';
 import { modeName } from '../../core/zernike';
 import {
+  DEFAULT_LIGHT,
   INITIAL_PRESET,
   MAX_PUPIL_DIAMETER,
   PRESETS,
@@ -34,9 +35,9 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
           <button
             type="button"
             className="text-button"
-            disabled={state.preset === INITIAL_PRESET}
+            disabled={state.preset === INITIAL_PRESET && state.light === DEFAULT_LIGHT}
             onClick={() => dispatch({ type: 'reset' })}
-            title="Back to a perfect eye. The letter and the level of detail are kept."
+            title="Back to a perfect eye and the starting lamp. The letter and the level of detail are kept."
           >
             Reset
           </button>

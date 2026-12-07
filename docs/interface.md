@@ -76,7 +76,7 @@ only add power, so this never helps a myope.
 
 The page **opens on Perfect**: an eye with no aberration of any order, limited
 only by diffraction, so that every change is seen against it and the two images
-start out identical. **Reset** returns the eye there but keeps the chosen target
+start out identical. **Reset** returns the eye and the lamp there but keeps the chosen target
 and level of detail, which are viewing preferences rather than part of the eye.
 
 **Typical higher-order aberrations** are the three largest modes of a healthy
