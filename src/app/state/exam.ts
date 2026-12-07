@@ -35,7 +35,15 @@ export function withTypicalLens(
 /* Exam files                                                                 */
 /* -------------------------------------------------------------------------- */
 
+/** An exam as the My eye form shows it: its options, and its fields by input name. */
+export interface FilledForm {
+  readonly angles: boolean;
+  readonly cornea: boolean;
+  readonly values: Readonly<Record<string, number>>;
+}
+
 export interface Exam {
+  readonly form: FilledForm;
   readonly sphere: number;
   readonly cylinder: number;
   readonly axis: number;
@@ -60,6 +68,8 @@ const FIELDS: Readonly<Record<string, readonly [number, number]>> = {
 export function parseExam(text: string): Exam {
   const fields: Record<string, number> = {};
   const terms: Record<number, number> = {};
+  const pairs: Record<string, number> = {}; // terms written as size @ angle
+  let signed = false;
   const seen = new Set<string>();
   let cornea = false;
 
@@ -100,10 +110,12 @@ export function parseExam(text: string): Exam {
     if (n < 3 || n > 6 || !isValidMode(n, m)) fail('only terms of orders 3 to 6 are used.');
     const [size, angle, extra] = value.split('@').map((part) => part.trim());
     if (extra !== undefined || (angle !== undefined && m <= 0)) fail('an angle goes with one positive second number.');
-    const read =
-      angle === undefined
-        ? { [osaIndex(n, m)]: number(size!, [-10, 10]) }
-        : fromSizeAndAngle(n, m, number(size!, [0, 10]), number(angle, [0, 360]));
+    const amount = number(size!, angle === undefined ? [-10, 10] : [0, 10]);
+    const turn = angle === undefined ? undefined : number(angle, [0, 360]);
+    if (m === 0 || turn !== undefined) pairs[`s${n}-${m}`] = amount;
+    else signed = true;
+    if (turn !== undefined) pairs[`a${n}-${m}`] = turn;
+    const read = turn === undefined ? { [osaIndex(n, m)]: amount } : fromSizeAndAngle(n, m, amount, turn);
     for (const [j, c] of Object.entries(read)) {
       if (terms[Number(j)] !== undefined) fail('this term is already given above.');
       terms[Number(j)] = c;
@@ -112,7 +124,12 @@ export function parseExam(text: string): Exam {
 
   const measuredDiameter = fields.pupil;
   if (measuredDiameter === undefined) throw new Error('The file needs a line such as “pupil: 6”, the pupil used in the exam.');
+  // Shown as written when every term fits the size @ angle form, else as signed terms.
+  const angles = !signed && Object.keys(pairs).some((name) => name.startsWith('a'));
+  const { pupil: _, ...prescription } = fields;
+  const signedTerms = Object.fromEntries(Object.entries(terms).map(([j, c]) => [`c${j}`, Number(c.toFixed(3))]));
   return {
+    form: { angles, cornea, values: { ...prescription, measuredDiameter, ...signedTerms, ...pairs } },
     sphere: fields.sphere ?? 0,
     cylinder: fields.cylinder ?? 0,
     axis: fields.axis ?? 0,

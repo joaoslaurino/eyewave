@@ -32,6 +32,14 @@ describe('exam files', () => {
     expect(exam.higherOrder).toEqual({ [osaIndex(3, -1)]: -0.2, [osaIndex(4, 0)]: 0.3, ...fromSizeAndAngle(3, 3, 0.1, 30) });
   });
 
+  it('fills the form as the file was written', () => {
+    const angles = parseExam('pupil: 6\nsphere: -1\ncornea only: yes\n3,1: 0.2 @ 90\n4,0: 0.3').form;
+    expect(angles).toMatchObject({ angles: true, cornea: true });
+    expect(angles.values).toMatchObject({ measuredDiameter: 6, sphere: -1, 's3-1': 0.2, 'a3-1': 90, 's4-0': 0.3 });
+    const mixed = parseExam('pupil: 6\n3,1: 0.2 @ 270\n5,-1: -0.1').form;
+    expect(mixed).toMatchObject({ angles: false, values: { c7: 0.2, c17: -0.1 } });
+  });
+
   it('adds the lens to a cornea-only exam', () => {
     expect(parseExam('pupil: 6\ncornea only: yes\n4,0: 0.27').higherOrder[osaIndex(4, 0)]).toBeCloseTo(0.13, 12);
   });
