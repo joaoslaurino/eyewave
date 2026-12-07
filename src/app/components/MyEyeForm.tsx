@@ -9,6 +9,7 @@ interface NumberInputProps {
   max: number;
   required?: boolean;
   label?: string;
+  placeholder?: string;
 }
 
 function NumberInput({ label, ...input }: NumberInputProps) {
@@ -42,8 +43,8 @@ function pairField({ n, m }: { n: number; m: number }) {
       <span>
         {name} ({n}, {m})
       </span>
-      <NumberInput name={`s${n}-${m}`} label={`${name}, size in µm`} min={-10} max={10} />
-      {m > 0 ? <NumberInput name={`a${n}-${m}`} label={`${name}, angle in degrees`} min={0} max={360} /> : <span />}
+      <NumberInput name={`s${n}-${m}`} label={`${name}, size in µm`} placeholder="µm" min={-10} max={10} />
+      {m > 0 ? <NumberInput name={`a${n}-${m}`} label={`${name}, angle in degrees`} placeholder="°" min={0} max={360} /> : <span />}
     </div>
   );
 }
@@ -105,8 +106,9 @@ export function MyEyeForm({ dispatch }: { dispatch: Dispatch<EyeAction> }) {
         {angles ? (
           <>
             <p className="hint">
-              Size in µm, then angle in degrees, as CSO devices print them. Other makers may measure
-              the angle differently.
+              Size in µm, then angle in degrees. Each pair already holds both the horizontal and the
+              vertical part: “0.50 µm @ 270°” goes in as 0.50 and 270. This follows CSO devices; other
+              makers may measure the angle differently.
             </p>
             {PAIRS.map(pairField)}
           </>
