@@ -54,10 +54,13 @@ export function MyEyeForm({ dispatch }: { dispatch: Dispatch<EyeAction> }) {
         <Field name="axis" label="Axis" unit="°" min={0} max={180} />
         <p className="hint">
           From an aberrometry report of the whole eye: signed Zernike coefficients in µm, OSA/ANSI
-          convention. Other conventions order the terms or their signs differently. The pupil they
-          were measured over changes everything, so copy it too.
+          convention. Other conventions order the terms or their signs differently.
         </p>
-        <Field name="measuredDiameter" label="Measured pupil" unit="mm" min={2} max={MAX_PUPIL_DIAMETER} required />
+        <Field name="measuredDiameter" label="Pupil used in the exam" unit="mm" min={2} max={MAX_PUPIL_DIAMETER} required />
+        <p className="hint">
+          Copy this from the report too. To see your eye with a smaller or larger pupil, leave it
+          as it is and move the <strong>Pupil size</strong> slider below.
+        </p>
         {EDITABLE_MODES.filter((j) => fromOsaIndex(j).n <= 4).map(modeField)}
         <details>
           <summary>5th and 6th order</summary>
