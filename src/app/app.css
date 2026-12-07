@@ -562,6 +562,19 @@ summary:focus-visible {
   color: var(--muted);
 }
 
+.my-eye .import {
+  flex-wrap: wrap;
+  padding: 10px 0;
+}
+
+.my-eye .import input {
+  max-width: 100%;
+}
+
+.my-eye a {
+  color: var(--accent);
+}
+
 .my-eye label select {
   width: auto;
 }

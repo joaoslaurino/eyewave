@@ -147,13 +147,12 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
             aria-pressed={state.glasses}
             onClick={() => dispatch({ type: 'setGlasses', glasses: true })}
           >
-            With best glasses
+            With glasses
           </button>
         </div>
         {state.glasses && (
           <p className="hint">
-            Sphere and cylinder are fully corrected at this pupil. What remains is what glasses
-            cannot fix — the “higher-order” view of an aberrometer.
+            The prescription below is corrected. What remains is what glasses cannot fix.
           </p>
         )}
         <Slider
@@ -189,7 +188,6 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
           format={(v) => `${v.toFixed(0)}°`}
         />
         <Slider
-          disabled={state.glasses}
           label="Age"
           value={state.age}
           min={10}

@@ -8,15 +8,17 @@
 import { osaIndex } from '../core/zernike';
 import { zernikeToRefraction } from '../core/refraction';
 import { higherOrderRms, rmsFromCoefficients, type CoefficientSet } from '../core/wavefront';
+import { scaleCoefficients } from '../core/pupilScaling';
 import { mm, um } from '../core/units';
+import { CLINIC_PUPIL_DIAMETER } from './state/eye';
 
 /** Below this spherical equivalent, in dioptres, the eye counts as in focus. */
 const IN_FOCUS = 0.125;
 
 export interface EyeSummary {
-  /** Spherical equivalent at the simulated pupil, D. Negative is myopic. */
+  /** Spherical equivalent at the centre of the pupil, D. Negative is myopic. */
   readonly sphericalEquivalent: number;
-  /** Cylinder at the simulated pupil, D, minus-cylinder form. */
+  /** Cylinder at the centre of the pupil, D, minus-cylinder form. */
   readonly cylinder: number;
   readonly axis: number;
   readonly totalRms: number;
@@ -24,13 +26,15 @@ export interface EyeSummary {
 }
 
 export function summarise(set: CoefficientSet): EyeSummary {
+  // The centre sets the focus an eye reads with; a wide pupil's rim adds haze.
+  const centre = scaleCoefficients(set, mm(CLINIC_PUPIL_DIAMETER / 2));
   const rx = zernikeToRefraction(
     {
-      obliqueAstigmatism: um(set.coefficients[osaIndex(2, -2)] ?? 0),
-      defocus: um(set.coefficients[osaIndex(2, 0)] ?? 0),
-      verticalAstigmatism: um(set.coefficients[osaIndex(2, 2)] ?? 0),
+      obliqueAstigmatism: um(centre.coefficients[osaIndex(2, -2)] ?? 0),
+      defocus: um(centre.coefficients[osaIndex(2, 0)] ?? 0),
+      verticalAstigmatism: um(centre.coefficients[osaIndex(2, 2)] ?? 0),
     },
-    mm(set.pupilRadius),
+    centre.pupilRadius,
   );
   return {
     sphericalEquivalent: rx.sphere + rx.cylinder / 2,
@@ -43,15 +47,15 @@ export function summarise(set: CoefficientSet): EyeSummary {
 
 const dioptres = (v: number) => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(2)} D`;
 
-/** One sentence on focus, at the pupil being simulated. */
+/** One sentence on focus. */
 export function describeFocus(summary: EyeSummary): string {
   const se = summary.sphericalEquivalent;
   const focus =
     Math.abs(se) < IN_FOCUS
-      ? 'At this pupil the eye is in focus'
+      ? 'This eye is in focus'
       : se < 0
-        ? `At this pupil the eye focuses in front of the retina, like ${dioptres(se)} of myopia`
-        : `At this pupil the eye focuses behind the retina, like ${dioptres(se)} of hyperopia`;
+        ? `This eye focuses in front of the retina, like ${dioptres(se)} of myopia`
+        : `This eye focuses behind the retina, like ${dioptres(se)} of hyperopia`;
 
   const astigmatism =
     summary.cylinder <= -IN_FOCUS
@@ -73,7 +77,7 @@ export const DIFFRACTION_LIMITED = 0.8;
  */
 export function describeSharpness(strehl: number, measurable: boolean): string {
   if (!measurable) {
-    return 'This much blur is beyond what the sharpness figure can measure: the light is spread far from where it should be.';
+    return 'Some of the light lands too far away for the sharpness figure to be measured.';
   }
   const percent = Math.round(100 * strehl);
   if (strehl >= DIFFRACTION_LIMITED) {
@@ -86,6 +90,5 @@ export function describeSharpness(strehl: number, measurable: boolean): string {
 export function describeHigherOrder(summary: EyeSummary): string {
   const hoa = summary.higherOrderRms;
   if (hoa < 0.05) return 'Glasses could correct almost all of its error.';
-  const share = summary.totalRms > 0 ? Math.round((100 * hoa ** 2) / summary.totalRms ** 2) : 100;
-  return `${hoa.toFixed(2)} µm of its wavefront error is beyond what glasses can correct — ${share}% of the total.`;
+  return `${hoa.toFixed(2)} µm of its wavefront error is beyond what glasses can correct.`;
 }

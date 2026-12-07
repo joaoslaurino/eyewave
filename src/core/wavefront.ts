@@ -200,20 +200,6 @@ export function withAddedRefraction(set: CoefficientSet, rx: SpheroCylinder): Co
   return { ...set, coefficients };
 }
 
-/**
- * The aberrations left after the best spectacle correction: everything of
- * third order and above.
- *
- * Glasses correct sphere and cylinder, which are exactly the second-order
- * terms; piston and tilt only move the image. Removing every mode up to second
- * order is what aberrometers label "HO Total" or "higher-order only".
- */
-export function higherOrderOnly(set: CoefficientSet): CoefficientSet {
-  const coefficients = Float64Array.from(set.coefficients);
-  coefficients.fill(0, 0, Math.min(modeCount(2), coefficients.length));
-  return { ...set, coefficients };
-}
-
 /* -------------------------------------------------------------------------- */
 /* Evaluation                                                                 */
 /* -------------------------------------------------------------------------- */

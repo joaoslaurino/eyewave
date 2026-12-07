@@ -170,7 +170,7 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
   - [ ] MTF chart
   - [x] A light at night, with distance, glare and starbursts
 - [ ] **Later.** Chromatic aberration, through-focus PSF, after refractive
-      surgery (from published data), aberrometer CSV import, guided tutorial, Portuguese.
+      surgery (from published data), importing aberrometers' own files, guided tutorial, Portuguese.
 
 ---
 

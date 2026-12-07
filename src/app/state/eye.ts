@@ -10,7 +10,6 @@ import { modeCount, osaIndex } from '../../core/zernike';
 import { deg, diopters, mm, um } from '../../core/units';
 import {
   createCoefficientSet,
-  higherOrderOnly,
   withAddedRefraction,
   withCoefficient,
   type CoefficientSet,
@@ -106,11 +105,7 @@ export interface EyeState {
   readonly selectedMode: number;
   /** The preset the eye still matches, or null once anything is edited. */
   readonly preset: PresetName | null;
-  /**
-   * Wearing the best glasses: sphere and cylinder fully corrected at the
-   * current pupil, leaving only what glasses cannot fix — the "HO Total" view
-   * of an aberrometer.
-   */
+  /** Wearing glasses that correct the prescription, at every pupil size, as real ones do. */
   readonly glasses: boolean;
   readonly target: Target;
   readonly zoom: Zoom;
@@ -372,23 +367,24 @@ export function focusingReserve(age: number): number {
   return Math.max(0, (18.5 - 0.3 * age) / 2);
 }
 
+/** The eye with its prescription cancelled, if it wears glasses. */
+function withGlasses(state: EyeState): EyeState {
+  return state.glasses ? { ...state, sphere: 0, cylinder: 0 } : state;
+}
+
 /** Dioptres the eye is focusing away now. It can only add power, so it never helps a myope. */
 export function accommodation(state: EyeState): number {
-  if (state.glasses) return 0;
-  const set = eyeCoefficients(state);
+  const set = eyeCoefficients(withGlasses(state));
   const farSighted = (-4 * Math.sqrt(3) * set.coefficients[osaIndex(2, 0)]!) / set.pupilRadius ** 2;
   return Math.min(Math.max(0, farSighted), focusingReserve(state.age));
 }
 
 /**
- * The coefficients actually seen through: with glasses, only the higher orders
- * the best spectacle correction leaves behind; without, what the eye cannot
- * focus away by itself.
+ * The coefficients actually seen through: the prescription, unless glasses
+ * correct it, and the higher orders, less what the eye focuses away by itself.
  */
 export function viewedCoefficients(state: EyeState): CoefficientSet {
-  const set = eyeCoefficients(state);
-  if (state.glasses) return higherOrderOnly(set);
-  return withAddedRefraction(set, {
+  return withAddedRefraction(eyeCoefficients(withGlasses(state)), {
     sphere: diopters(-accommodation(state)),
     cylinder: diopters(0),
     axis: deg(180),

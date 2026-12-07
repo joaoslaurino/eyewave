@@ -199,7 +199,7 @@ export function SimulationView({ state, coefficients, simulation, dispatch }: Si
         />
         <Frame
           title="This eye"
-          caption={state.glasses ? 'With its best glasses' : 'Without glasses'}
+          caption={state.glasses ? 'With glasses' : 'Without glasses'}
           image={simulation.eye}
           simulation={simulation}
           side={side}

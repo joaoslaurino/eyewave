@@ -5,6 +5,7 @@ import {
   describeSharpness,
   summarise,
 } from '../src/app/describe';
+import { eyeReducer, initialEyeState, viewedCoefficients } from '../src/app/state/eye';
 import { createCoefficientSet, withCoefficient, withRefraction } from '../src/core/wavefront';
 import { deg, diopters, mm, um } from '../src/core/units';
 import { osaIndex } from '../src/core/zernike';
@@ -32,7 +33,14 @@ describe('plain-language focus', () => {
 
   it('reports astigmatism with its axis, and a perfect eye as in focus', () => {
     expect(describeFocus(summarise(eyeWith(0, -1, 90)))).toContain('1.00 D of astigmatism at 90°');
-    expect(describeFocus(summarise(eyeWith(0)))).toBe('At this pupil the eye is in focus.');
+    expect(describeFocus(summarise(eyeWith(0)))).toBe('This eye is in focus.');
+  });
+});
+
+describe('a wide pupil', () => {
+  it('is not called myopic for spherical aberration alone', () => {
+    const night = viewedCoefficients(eyeReducer(initialEyeState, { type: 'applyPreset', name: 'Night' }));
+    expect(describeFocus(summarise(night))).toBe('This eye is in focus.');
   });
 });
 
@@ -49,7 +57,7 @@ describe('plain-language sharpness', () => {
   });
 
   it('says so instead of quoting a number it cannot measure', () => {
-    expect(describeSharpness(0.5, false)).toContain('beyond what the sharpness figure can measure');
+    expect(describeSharpness(0.5, false)).toContain('too far away for the sharpness figure');
   });
 });
 
@@ -58,12 +66,9 @@ describe('plain-language higher order', () => {
     expect(describeHigherOrder(summarise(eyeWith(-1)))).toContain('almost all');
   });
 
-  it('gives the uncorrectable share of the total by variance', () => {
-    // 0.3 µm of coma with 0.4 µm of defocus: total 0.5 µm, coma share 36 %.
+  it('gives the error glasses leave, whatever the prescription', () => {
     let set = withCoefficient(createCoefficientSet(4, pupil), osaIndex(3, -1), um(0.3));
     set = withCoefficient(set, osaIndex(2, 0), um(0.4));
-    const text = describeHigherOrder(summarise(set));
-    expect(text).toContain('0.30 µm');
-    expect(text).toContain('36%');
+    expect(describeHigherOrder(summarise(set))).toContain('0.30 µm');
   });
 });

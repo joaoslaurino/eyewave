@@ -91,18 +91,34 @@ simulation starts there so the result can be compared with the printout. Terms
 may be signed or printed as "size @ angle", and a report of the cornea alone can be
 completed with a typical lens (see [validation.md](validation.md)). The values stay in the page's memory: they are neither sent nor stored.
 
+### Exam files
+
+An exam can also be imported from a plain text file, one eye per file:
+
+```
+# Right eye. Everything after a # is ignored.
+pupil: 6.0            # the pupil used in the exam, mm (required)
+sphere: -1.00
+cylinder: -0.50
+axis: 90
+cornea only: yes      # if the device measured only the cornea
+3,1: 0.20 @ 270       # a term printed as size @ angle
+4,0: 0.30             # spherical terms have no angle
+5,-1: -0.04           # or a signed term, OSA/ANSI
+```
+
+Decimal commas work. Only orders 3 to 6 are used; the second order belongs in the prescription.
+
 ## Plain language
 
 [`describe.ts`](../src/app/describe.ts) turns the coefficients into sentences,
 apart from any layout so that the wording can be tested and later translated.
 
-- **Focus** is reported from the spherical equivalent at the simulated pupil:
+- **Focus** is reported from the spherical equivalent at the centre of the pupil:
   negative focuses in front of the retina (myopia), positive behind it
   (hyperopia). Within ±0.125 D, half the smallest prescription step, the eye is
   described as in focus.
-- **What glasses cannot correct** is the higher-order RMS, and its share of the
-  total is a share of the **variance**, $\sigma_{HO}^2 / \sigma^2$, because RMS
-  values of orthogonal modes add in quadrature, not linearly.
+- **What glasses cannot correct** is the higher-order RMS.
 - The wavefront thumbnail uses the OSA sign: red is ahead of the reference
   sphere, blue behind it.
 
@@ -121,10 +137,8 @@ view, and with it every point of reference.
   inside the view on the other.
 - **The chart** is drawn at 0.2′ per sample (a 205′ grid) and always traced as
   rays; a 20/20 stroke is 5 samples.
-- **With best glasses** removes every mode up to second order — sphere and
-  cylinder fully corrected at the current pupil, piston and tilt irrelevant —
-  leaving what glasses cannot fix. It is the "HO Total" view aberrometers print,
-  and how someone who wears glasses actually sees.
+- **With glasses** corrects the prescription, the same at every pupil size, as real
+  glasses do. What remains is what glasses cannot fix.
 
 ## The simulation on screen
 

@@ -1,7 +1,7 @@
-import { useState, type Dispatch, type SubmitEvent } from 'react';
+import { useState, type ChangeEvent, type Dispatch, type SubmitEvent } from 'react';
 import { fromOsaIndex, modeName, osaIndex } from '../../core/zernike';
 import { EDITABLE_MODES, MAX_PUPIL_DIAMETER, type EyeAction } from '../state/eye';
-import { fromSizeAndAngle, withTypicalLens } from '../state/exam';
+import { fromSizeAndAngle, parseExam, withTypicalLens } from '../state/exam';
 
 interface NumberInputProps {
   name: string;
@@ -52,6 +52,20 @@ function pairField({ n, m }: { n: number; m: number }) {
 /** Values typed in from an eye exam. Blank fields count as zero. */
 export function MyEyeForm({ dispatch }: { dispatch: Dispatch<EyeAction> }) {
   const [angles, setAngles] = useState(false);
+  const [imported, setImported] = useState('');
+
+  async function importFile(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      dispatch({ type: 'setEye', ...parseExam(await file.text()) });
+      setImported(`Showing ${file.name}.`);
+    } catch (error) {
+      setImported(`Could not read ${file.name}. ${error instanceof Error ? error.message : ''}`);
+    }
+    input.value = ''; // so the same file can be chosen again after an edit
+  }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,6 +89,19 @@ export function MyEyeForm({ dispatch }: { dispatch: Dispatch<EyeAction> }) {
   return (
     <details className="my-eye">
       <summary>My eye: enter your exam</summary>
+      <label className="import">
+        <span>Import an exam file</span>
+        <input type="file" accept=".txt,text/plain" onChange={importFile} />
+      </label>
+      <p className="hint" role="status">
+        {imported || (
+          <>
+            A text file in{' '}
+            <a href="https://github.com/joaoslaurino/eyewave/blob/main/docs/interface.md#exam-files">this format</a>, or
+            fill in the form:
+          </>
+        )}
+      </p>
       <form onSubmit={submit}>
         <p className="hint">Your prescription. Leave anything you do not have blank.</p>
         <Field name="sphere" label="Sphere" unit="D" min={-20} max={20} />
