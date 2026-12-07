@@ -106,9 +106,14 @@ summary:focus-visible {
   border-bottom: 1px solid var(--line);
 }
 
+.brand-mark {
+  width: 28px;
+  height: 28px;
+}
+
 .brand {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   min-width: 0;
 }

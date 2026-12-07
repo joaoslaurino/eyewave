@@ -15,6 +15,7 @@ export function Header({ detail, dispatch }: HeaderProps) {
   return (
     <header className="header">
       <div className="brand">
+        <img className="brand-mark" src="./logo.svg" alt="" />
         <span className="brand-name">EyeWave</span>
         <span className="brand-tagline">How the optics of an eye shape what it sees</span>
       </div>

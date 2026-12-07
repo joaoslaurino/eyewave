@@ -4,12 +4,17 @@ import {
   energyOutside,
   SAMPLE_ANGLE,
   CHART_LINES,
+  CHART_SAMPLE_ANGLE,
+  CHART_VIEW_SAMPLES,
+  LETTER_HEIGHT,
+  SIMULATION_SIZE,
   VIEW_SAMPLES,
 } from '../src/app/simulation';
 import {
   eyeCoefficients,
   eyeReducer,
   initialEyeState,
+  TARGETS,
   viewedCoefficients,
   type EyeState,
 } from '../src/app/state/eye';
@@ -42,7 +47,7 @@ const strongCone = eye(
 );
 
 describe('layout', () => {
-  it('shows 48′ of the 64′ grid at ×1, as an aberrometer shows about an hour of arc', () => {
+  it('shows 48′ at ×1, as an aberrometer shows about an hour of arc', () => {
     const result = simulator.run('20/20', perfectEye(3));
     expect(result.strehl).toBeCloseTo(1, 10);
     expect(result.outOfRange).toBe(false);
@@ -58,7 +63,7 @@ describe('layout', () => {
   it('draws the chart at a coarser scale, always as rays, with its lines listed', () => {
     const result = simulator.run('Chart', perfectEye(4), 'optical');
     expect(result.display).toBe('rays');
-    expect(result.viewField).toBeCloseTo(115.2, 9);
+    expect(result.viewField).toBeCloseTo(113.6, 9);
     expect(result.chartLines!.map((l) => l.snellen)).toEqual(CHART_LINES);
   });
 });
@@ -93,7 +98,7 @@ describe('optical image', () => {
   });
 
   it('flags a strong defocus at a large pupil as out of range', () => {
-    const state = eye({ type: 'setPupil', value: 6 }, { type: 'setSphere', value: -4 });
+    const state = eye({ type: 'setPupil', value: 8 }, { type: 'setSphere', value: -4 });
     const result = simulator.run('20/20', eyeCoefficients(state), 'optical');
     expect(result.aliased).toBe(true);
     expect(result.outOfRange).toBe(true);
@@ -140,16 +145,19 @@ describe('rays, the default', () => {
     expect(max(result.eye)).toBeLessThan(0.2);
   });
 
-  it('shows a strongly aberrated eye over 6 mm on every target but the largest letter', () => {
-    // 20/100 leaves the least room around itself; at 6 mm this eye's blur
-    // reaches past it, so it is reported rather than drawn wrongly.
+  it('shows a strongly aberrated eye over 8 mm on every target, with nothing wrapped round the grid', () => {
     for (const glasses of [false, true]) {
-      const state = eyeReducer(strongCone, { type: 'setGlasses', glasses });
-      for (const target of ['Chart', '20/20', '20/40', '20/70', 'Point'] as const) {
+      const actions = [{ type: 'setPupil', value: 8 }, { type: 'setGlasses', glasses }] as const;
+      for (const target of TARGETS) {
+        const state = actions.reduce<EyeState>(eyeReducer, strongCone);
         expect(simulator.run(target, viewedCoefficients(state)).outOfRange).toBe(false);
       }
     }
-    expect(simulator.run('20/20', eyeCoefficients(strongCone), 'optical').outOfRange).toBe(true);
+    // What guarantees it: view and scene together fit the grid.
+    const chart = simulator.run('Chart', perfectEye(4)).chartLines!;
+    const top = chart[0]!.centreY + chart[0]!.letterHeight / 2;
+    expect(CHART_VIEW_SAMPLES + (2 * Math.max(top, 45)) / CHART_SAMPLE_ANGLE).toBeLessThanOrEqual(SIMULATION_SIZE);
+    expect(VIEW_SAMPLES + LETTER_HEIGHT['20/100'] / SAMPLE_ANGLE).toBeLessThanOrEqual(SIMULATION_SIZE);
   });
 
   it('fits the largest letter with room for an ordinary eye\'s blur', () => {

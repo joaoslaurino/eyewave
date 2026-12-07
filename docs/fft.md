@@ -137,9 +137,8 @@ $O(N^2 \log N)$ in total.
 
 The grid is stored **row-major**: sample $(x, y)$ sits at index $y N + x$. Rows
 are therefore contiguous and are transformed through `subarray` views without
-copying. Columns are strided by $N$, so each is copied into a scratch buffer,
-transformed and written back. That gather–scatter is the slower half of the
-work and the first target if performance ever needs attention.
+copying. Columns are strided by $N$, so they are transformed all together: each
+butterfly combines two whole rows, and memory is still read in order.
 
 ## Storage layout
 

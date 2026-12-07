@@ -133,11 +133,11 @@ export function SimulationView({ state, coefficients, simulation, dispatch }: Si
   const wording = WORDING[simulation.display];
 
   const what =
-    state.target === 'Chart'
+    simulation.target === 'Chart'
       ? 'an acuity chart, 20/70 to 20/20'
       : simulation.letterHeight === null
         ? 'a single point of light'
-        : `a ${state.target} letter, ${simulation.letterHeight}′ tall`;
+        : `a ${simulation.target} letter, ${simulation.letterHeight}′ tall`;
 
   return (
     <section className="simulation" aria-labelledby="simulation-title">

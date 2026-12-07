@@ -2,6 +2,7 @@ import type { Dispatch } from 'react';
 import { modeName } from '../../core/zernike';
 import {
   INITIAL_PRESET,
+  MAX_PUPIL_DIAMETER,
   PRESETS,
   PRESET_NAMES,
   REFERENCE_PUPIL_DIAMETER,
@@ -62,12 +63,18 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
           label="Pupil size"
           value={state.pupilDiameter}
           min={2}
-          max={REFERENCE_PUPIL_DIAMETER}
+          max={MAX_PUPIL_DIAMETER}
           step={0.1}
           onChange={(value) => dispatch({ type: 'setPupil', value })}
           format={(v) => `${v.toFixed(1)} mm`}
           ends={['Bright day', 'Night']}
         />
+        {state.pupilDiameter > REFERENCE_PUPIL_DIAMETER && state.higherOrder.some((c) => c !== 0) && (
+          <p className="hint">
+            An estimate: these aberrations were measured over {REFERENCE_PUPIL_DIAMETER} mm, and
+            the rim of a wider pupil can differ.
+          </p>
+        )}
       </section>
 
       <section className="control-group">

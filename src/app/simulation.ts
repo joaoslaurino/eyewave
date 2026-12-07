@@ -29,18 +29,23 @@ import { cropCentre } from '../render/field';
 import { arcmin, mm, um, type Arcminutes } from '../core/units';
 import { MAX_ORDER, type Display, type Target, type Zoom } from './state/eye';
 
-/** Transform grid, angular sampling and wavelength of the simulator: a 64′ field. */
-export const SIMULATION_SIZE = 512;
-export const SAMPLE_ANGLE: Arcminutes = arcmin(0.125);
+/**
+ * Transform grid, angular sampling and wavelength of the simulator: a 102′
+ * field. At an 8 mm pupil the padding factor is 2.4, above the minimum of 2.
+ */
+export const SIMULATION_SIZE = 1024;
+export const SAMPLE_ANGLE: Arcminutes = arcmin(0.1);
+/** Grid of the wave PSF that only measures the Strehl ratio beside a ray image. */
+const STREHL_SIZE = 512;
 export const WAVELENGTH = um(0.555);
 
 /**
  * The chart spans about an hour and a half of arc, so it is drawn more coarsely
- * over the same grid: a 154′ field, leaving a margin of about 50′ for blur
- * around it. A 20/20 stroke is still 3.3 samples. Coarser sampling would alias
- * the wave PSF of a large pupil, so the chart is always traced as rays.
+ * over the same grid: a 205′ field, in which a 20/20 stroke is 5 samples.
+ * Coarser sampling would alias the wave PSF of a large pupil, so the chart is
+ * always traced as rays.
  */
-export const CHART_SAMPLE_ANGLE: Arcminutes = arcmin(0.3);
+export const CHART_SAMPLE_ANGLE: Arcminutes = arcmin(0.2);
 export const CHART_LINES: readonly number[] = [70, 50, 40, 30, 25, 20];
 const CHART_WIDTH = 90;
 
@@ -55,24 +60,27 @@ export const LETTER_HEIGHT: Readonly<Record<Letter, Arcminutes>> = {
 };
 
 /**
- * Rays across the pupil diameter: about 125 000 rays in all. Enough that a
- * spread 25′ across still receives more than one ray per sample.
+ * Rays across the pupil diameter: about 385 000 rays in all. Enough that a
+ * spread 70′ across still receives a ray per sample.
  */
-const RAYS_ACROSS = 400;
+const RAYS_ACROSS = 700;
 
 /**
- * Samples shown at ×1 zoom: 48′ of the 64′ grid. The margin keeps light that
- * leaves the grid on one side from ever reappearing inside the view on the other.
+ * Samples shown at ×1 zoom: 48′ for letters, 114′ for the chart. View and scene
+ * together fit the grid, so a ray that lands on it can never carry part of the
+ * scene round the edge and back into view: ray images have no blur limit.
  */
-export const VIEW_SAMPLES = 384;
+export const VIEW_SAMPLES = 480;
+export const CHART_VIEW_SAMPLES = 568;
 
 /** Samples shown for the point-of-light thumbnail: 16′ across. */
-const POINT_THUMBNAIL = 128;
+const POINT_THUMBNAIL = 160;
 
 /** Spill above this fraction of the light counts as wrapping into view. */
 const SPILL_LIMIT = 0.01;
 
 export interface SimulationResult {
+  readonly target: Target;
   /** Side of the square images below, in samples. */
   readonly view: number;
   /** Visual angle per sample and across the view. */
@@ -142,7 +150,6 @@ interface Scene {
 
 export class Simulator {
   private engine: PsfEngine | null = null;
-  private enginePupil = Number.NaN;
   private readonly scenes = new Map<Target, Scene>();
   private chartLines: readonly ChartLine[] = [];
   private reference: PerfectReference | null = null;
@@ -150,6 +157,7 @@ export class Simulator {
   private perfectView: Float64Array | null = null;
 
   private readonly psf = new Float64Array(SIMULATION_SIZE * SIMULATION_SIZE);
+  private readonly strehlPsf = new Float64Array(STREHL_SIZE * STREHL_SIZE);
   private readonly kernel = new Float64Array(SIMULATION_SIZE * SIMULATION_SIZE);
   private readonly image = new Float64Array(SIMULATION_SIZE * SIMULATION_SIZE);
   private readonly scratch = createComplexArray(SIMULATION_SIZE * SIMULATION_SIZE);
@@ -163,22 +171,23 @@ export class Simulator {
     zoom: Zoom = 1,
   ): SimulationResult {
     const pupilDiameter = 2 * coefficients.pupilRadius;
-    const engine = this.engineFor(pupilDiameter);
-    const reference = this.referenceFor(engine, pupilDiameter);
     const used: Display = target === 'Chart' ? 'rays' : display;
-    const view = VIEW_SAMPLES / zoom;
+    const engine = this.engineFor(pupilDiameter, used === 'rays' ? STREHL_SIZE : SIMULATION_SIZE);
+    const view = (target === 'Chart' ? CHART_VIEW_SAMPLES : VIEW_SAMPLES) / zoom;
 
-    const eye = this.render(engine, reference, target, coefficients, used, view);
+    const eye = this.render(engine, target, coefficients, used, view);
 
-    const key = `${pupilDiameter}|${target}|${used}|${view}`;
+    // As rays, a perfect eye looks the same through any pupil.
+    const key = `${used === 'rays' ? '' : pupilDiameter}|${target}|${used}|${view}`;
     if (key !== this.perfectKey || !this.perfectView) {
       const perfect = createCoefficientSet(MAX_ORDER, mm(pupilDiameter / 2));
-      this.perfectView = this.render(engine, reference, target, perfect, used, view).view.slice();
+      this.perfectView = this.render(engine, target, perfect, used, view).view.slice();
       this.perfectKey = key;
     }
 
     const sampleAngle = this.sceneFor(target).sampleAngle;
     return {
+      target,
       view,
       sampleAngle,
       viewField: arcmin(view * sampleAngle),
@@ -195,11 +204,11 @@ export class Simulator {
     };
   }
 
-  private engineFor(pupilDiameter: number): PsfEngine {
-    if (!this.engine || pupilDiameter !== this.enginePupil) {
-      const sampling = createPsfSampling(SIMULATION_SIZE, SAMPLE_ANGLE, WAVELENGTH, mm(pupilDiameter));
+  private engineFor(pupilDiameter: number, size: number): PsfEngine {
+    const current = this.engine?.sampling;
+    if (!this.engine || current?.pupilDiameter !== pupilDiameter || current.size !== size) {
+      const sampling = createPsfSampling(size, SAMPLE_ANGLE, WAVELENGTH, mm(pupilDiameter));
       this.engine = createPsfEngine(sampling, MAX_ORDER);
-      this.enginePupil = pupilDiameter;
     }
     return this.engine;
   }
@@ -254,7 +263,6 @@ export class Simulator {
   /** One eye, one target: the cropped linear image and its diagnostics. */
   private render(
     engine: PsfEngine,
-    reference: PerfectReference,
     target: Target,
     coefficients: CoefficientSet,
     display: Display,
@@ -262,20 +270,11 @@ export class Simulator {
   ): Rendered {
     const size = SIMULATION_SIZE;
     const scene = this.sceneFor(target);
-    // The wave PSF is always computed: it gives the Strehl ratio, whatever is shown.
-    const result = computePsf(engine, coefficients, this.psf);
-    const diagnostics = { strehl: result.strehl, aliased: result.aliased };
 
     if (display === 'rays') {
+      const { strehl, aliased } = computePsf(engine, coefficients, this.strehlPsf);
+      const diagnostics = { strehl, aliased, spill: 0, outOfRange: false };
       const { kernel } = geometricPsf(this.rays, coefficients, scene.sampleAngle, size, this.kernel);
-
-      // Rays that miss the grid are dropped, never wrapped. A ray that lands on
-      // it can still carry a copy of the scene round the edge and into view,
-      // but only if it deviates by more than the grid width minus the scene and
-      // view half-widths.
-      const wrapRadius = size - view / 2 - scene.halfExtent;
-      const spill = !scene.spectrum || wrapRadius >= size / 2 ? 0 : energyOutside(kernel, size, wrapRadius);
-      const outOfRange = spill > SPILL_LIMIT;
 
       // The point thumbnail always uses the letter sampling, scaled to its own
       // peak, or a widely spread one would be invisible.
@@ -284,12 +283,15 @@ export class Simulator {
           ? kernel
           : geometricPsf(this.rays, coefficients, SAMPLE_ANGLE, size, this.image).kernel;
       const psf = scaledCrop(pointKernel, size, POINT_THUMBNAIL);
-      if (!scene.spectrum) return { ...diagnostics, view: scaledCrop(kernel, size, view), psf, spill, outOfRange };
+      if (!scene.spectrum) return { ...diagnostics, view: scaledCrop(kernel, size, view), psf };
 
       convolveSpectrum(scene.spectrum, kernel, size, this.image, this.scratch);
-      return { ...diagnostics, view: cropCentre(this.image, size, view), psf, spill, outOfRange };
+      return { ...diagnostics, view: cropCentre(this.image, size, view), psf };
     }
 
+    const reference = this.referenceFor(engine, engine.sampling.pupilDiameter);
+    const result = computePsf(engine, coefficients, this.psf);
+    const diagnostics = { strehl: result.strehl, aliased: result.aliased };
     perceivedPsf(result.intensity, size, this.kernel);
     // Spill past the room around the scene would wrap round into view.
     const spill = scene.spectrum ? energyOutside(this.kernel, size, size / 2 - scene.halfExtent) : 0;

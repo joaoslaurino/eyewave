@@ -175,39 +175,36 @@ export function geometricPsf(
   const weights = toCartesian(set);
   const { degree, exponents } = cartesianBasis(fromOsaIndex(set.coefficients.length - 1).n);
 
-  // The gradient as two polynomials, built once per frame: d/dx of w x^p y^q is
-  // (w p) x^(p-1) y^q. Only the terms that are present are kept.
-  const dx: [number, number, number][] = [];
-  const dy: [number, number, number][] = [];
-  exponents.forEach(([p, q], k) => {
-    const w = weights[k]!;
-    if (w === 0) return;
-    if (p > 0) dx.push([w * p, p - 1, q]);
-    if (q > 0) dy.push([w * q, p, q - 1]);
-  });
-
   // dW/dx in µm per normalised unit, divided by the radius in mm, is in mrad.
   const toSamples = 1e-3 / set.pupilRadius / arcminToRad(sampleAngle);
   const centre = size / 2;
   const share = 1 / rays.x.length;
-  const xp = new Float64Array(degree + 1);
-  const yp = new Float64Array(degree + 1);
+  // Along a row of rays y is fixed, so each slope is a polynomial in x alone:
+  // collect its coefficients once per row, then evaluate by Horner's rule.
+  const alongX = new Float64Array(degree + 1);
+  const alongY = new Float64Array(degree + 1);
+  let rowY = Number.NaN;
   let captured = 0;
 
   for (let i = 0; i < rays.x.length; i++) {
-    // Powers by repeated multiplication: far cheaper than ** in this loop.
     const x = rays.x[i]!;
     const y = rays.y[i]!;
-    xp[0] = 1;
-    yp[0] = 1;
-    for (let d = 1; d <= degree; d++) {
-      xp[d] = xp[d - 1]! * x;
-      yp[d] = yp[d - 1]! * y;
+    if (y !== rowY) {
+      rowY = y;
+      alongX.fill(0);
+      alongY.fill(0);
+      exponents.forEach(([p, q], k) => {
+        const w = weights[k]!;
+        if (p > 0) alongX[p - 1]! += w * p * y ** q;
+        if (q > 0) alongY[p]! += w * q * y ** (q - 1);
+      });
     }
     let gx = 0;
     let gy = 0;
-    for (const [w, p, q] of dx) gx += w * xp[p]! * yp[q]!;
-    for (const [w, p, q] of dy) gy += w * xp[p]! * yp[q]!;
+    for (let d = degree; d >= 0; d--) {
+      gx = gx * x + alongX[d]!;
+      gy = gy * x + alongY[d]!;
+    }
 
     const column = centre - gx * toSamples;
     const row = centre - gy * toSamples;

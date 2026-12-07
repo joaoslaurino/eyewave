@@ -27,6 +27,9 @@ export const MAX_ORDER = 4;
  */
 export const REFERENCE_PUPIL_DIAMETER = 6;
 
+/** A widely dilated young eye. Beyond the reference pupil the higher orders are extrapolated. */
+export const MAX_PUPIL_DIAMETER = 8;
+
 /**
  * The prescription is defined at this pupil, a typical one in a lit consulting
  * room. An eye with no prescription is exactly in focus here; at a larger pupil

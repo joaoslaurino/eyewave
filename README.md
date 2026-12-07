@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/zernike-pyramid.png" width="260" alt="The Zernike pyramid: fifteen wavefront shapes, orders 0 to 4" />
+</p>
+
 # EyeWave
 
 **An interactive, physically-grounded simulator of ocular aberrations and the Point Spread Function.**
@@ -160,7 +164,7 @@ derivations, conventions and numerical reasoning, and comments in `src/` stay sh
   - [x] Acuity chart and letters as the patient sees them, with and without glasses
 - [ ] **Version 1.0**
   - [x] Live demo and continuous integration
-  - [ ] Pupils up to 8 mm
+  - [x] Pupils up to 8 mm
   - [ ] "My eye": enter the values from your own aberrometry
   - [ ] MTF, and cross-validation against Python
   - [ ] Night scene with starbursts

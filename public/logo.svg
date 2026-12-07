@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <circle cx="50" cy="12" r="8.5" fill="rgb(221 221 221)"/>
+  <circle cx="39" cy="31" r="8.5" fill="rgb(172 190 230)"/>
+  <circle cx="61" cy="31" r="8.5" fill="rgb(229 187 173)"/>
+  <circle cx="28" cy="50" r="8.5" fill="rgb(122 158 239)"/>
+  <circle cx="50" cy="50" r="8.5" fill="rgb(221 221 221)"/>
+  <circle cx="72" cy="50" r="8.5" fill="rgb(236 152 124)"/>
+  <circle cx="17" cy="69" r="8.5" fill="rgb(91 117 216)"/>
+  <circle cx="39" cy="69" r="8.5" fill="rgb(172 190 230)"/>
+  <circle cx="61" cy="69" r="8.5" fill="rgb(229 187 173)"/>
+  <circle cx="83" cy="69" r="8.5" fill="rgb(208 78 81)"/>
+  <circle cx="6" cy="88" r="8.5" fill="rgb(59 76 192)"/>
+  <circle cx="28" cy="88" r="8.5" fill="rgb(122 158 239)"/>
+  <circle cx="50" cy="88" r="8.5" fill="rgb(221 221 221)"/>
+  <circle cx="72" cy="88" r="8.5" fill="rgb(236 152 124)"/>
+  <circle cx="94" cy="88" r="8.5" fill="rgb(180 4 38)"/>
+</svg>

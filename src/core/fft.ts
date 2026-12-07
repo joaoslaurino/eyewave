@@ -181,6 +181,43 @@ function assertSquare(data: ComplexArray, size: number): void {
   }
 }
 
+/** The 1-D transform of every column at once: {@link transform} with rows as elements. */
+function transformColumns(re: Float64Array, im: Float64Array, size: number, direction: number): void {
+  if (size < 2) return;
+
+  for (let i = 1, j = 0; i < size; i++) {
+    let bit = size >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i >= j) continue;
+    for (const part of [re, im]) {
+      const row = part.slice(i * size, (i + 1) * size);
+      part.copyWithin(i * size, j * size, (j + 1) * size);
+      part.set(row, j * size);
+    }
+  }
+
+  const { cos, sin } = twiddles(size);
+  for (let len = 2; len <= size; len <<= 1) {
+    const half = len >> 1;
+    for (let block = 0; block < size; block += len) {
+      for (let j = 0; j < half; j++) {
+        const wr = cos[j * (size / len)]!;
+        const wi = direction * sin[j * (size / len)]!;
+        const end = (block + j + 1) * size;
+        for (let a = end - size, b = a + half * size; a < end; a++, b++) {
+          const xr = re[b]! * wr - im[b]! * wi;
+          const xi = re[b]! * wi + im[b]! * wr;
+          re[b] = re[a]! - xr;
+          im[b] = im[a]! - xi;
+          re[a] = re[a]! + xr;
+          im[a] = im[a]! + xi;
+        }
+      }
+    }
+  }
+}
+
 /**
  * Transforms a square row-major grid in place.
  *
@@ -189,9 +226,9 @@ function assertSquare(data: ComplexArray, size: number): void {
  * every row and then every column gives the 2-D result exactly. That
  * separability is why Fourier optics works so conveniently on rectangular grids.
  *
- * Rows are contiguous and are transformed through subarray views. Columns are
- * strided, so they are gathered into a scratch buffer and written back — which
- * is also why the column pass is the slower half.
+ * Rows are contiguous and are transformed through subarray views. All columns
+ * are transformed together, each butterfly combining two whole rows, so memory
+ * is still read in order.
  */
 function transform2d(data: ComplexArray, size: number, direction: number): void {
   const { re, im } = data;
@@ -206,24 +243,7 @@ function transform2d(data: ComplexArray, size: number, direction: number): void 
     );
   }
 
-  const columnRe = new Float64Array(size);
-  const columnIm = new Float64Array(size);
-
-  for (let column = 0; column < size; column++) {
-    for (let row = 0; row < size; row++) {
-      const index = row * size + column;
-      columnRe[row] = re[index]!;
-      columnIm[row] = im[index]!;
-    }
-
-    transform(columnRe, columnIm, size, direction);
-
-    for (let row = 0; row < size; row++) {
-      const index = row * size + column;
-      re[index] = columnRe[row]!;
-      im[index] = columnIm[row]!;
-    }
-  }
+  transformColumns(re, im, size, direction);
 }
 
 /** Forward 2-D transform, in place. Unnormalised. */
