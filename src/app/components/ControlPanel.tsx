@@ -93,6 +93,17 @@ export function ControlPanel({ state, dispatch }: ControlPanelProps) {
             onChange={(starburst) => dispatch({ type: 'setLight', light: { starburst } })}
             format={(v) => `${(100 * v).toFixed(0)}%`}
           />
+          <Slider
+            disabled={state.light.starburst === 0}
+            label="Lines"
+            value={state.light.spikes}
+            min={8}
+            max={60}
+            step={1}
+            onChange={(spikes) => dispatch({ type: 'setLight', light: { spikes } })}
+            format={(v) => `${v}`}
+            ends={['Few, thick', 'Many, thin']}
+          />
           <p className="hint">
             A headlight-sized lamp. Ghosts keep their angle as it moves away while the lamp
             shrinks, so they separate. The starburst is a drawing to adjust by eye: no exam

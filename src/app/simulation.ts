@@ -160,7 +160,7 @@ export class Simulator {
   private readonly scenes = new Map<Target, Scene>();
   private chartLines: readonly ChartLine[] = [];
   private lampDistance = DEFAULT_LIGHT.distance;
-  private starburst: Float64Array | null = null;
+  private starburst: { spikes: number; kernel: Float64Array } | null = null;
   private reference: PerfectReference | null = null;
   private perfectKey = '';
   private perfectView: Float64Array | null = null;
@@ -189,7 +189,7 @@ export class Simulator {
     const engine = this.engineFor(pupilDiameter, used === 'rays' ? STREHL_SIZE : SIMULATION_SIZE);
     const view = (isWide(target) ? CHART_VIEW_SAMPLES : VIEW_SAMPLES) / zoom;
 
-    const eye = this.render(engine, target, coefficients, used, view, light.starburst);
+    const eye = this.render(engine, target, coefficients, used, view, light);
 
     // As rays, a perfect eye looks the same through any pupil.
     const key = `${used === 'rays' ? '' : pupilDiameter}|${target}|${used}|${view}|${target === 'Light' ? `${light.distance}|${light.brightness}` : ''}`;
@@ -291,7 +291,7 @@ export class Simulator {
     coefficients: CoefficientSet,
     display: Display,
     view: number,
-    burst = 0,
+    light?: Light,
   ): Rendered {
     const size = SIMULATION_SIZE;
     const scene = this.sceneFor(target);
@@ -310,9 +310,14 @@ export class Simulator {
       const psf = scaledCrop(pointKernel, size, POINT_THUMBNAIL);
       if (!scene.spectrum) return { ...diagnostics, view: scaledCrop(kernel, size, view), psf };
 
-      if (target === 'Light' && burst > 0) {
-        this.starburst ??= starburst(size, scene.sampleAngle);
-        for (let i = 0; i < kernel.length; i++) kernel[i] = (1 - burst) * kernel[i]! + burst * this.starburst[i]!;
+      if (target === 'Light' && light && light.starburst > 0) {
+        if (this.starburst?.spikes !== light.spikes) {
+          this.starburst = { spikes: light.spikes, kernel: starburst(size, scene.sampleAngle, light.spikes) };
+        }
+        const spiky = this.starburst.kernel;
+        for (let i = 0; i < kernel.length; i++) {
+          kernel[i] = (1 - light.starburst) * kernel[i]! + light.starburst * spiky[i]!;
+        }
       }
       convolveSpectrum(scene.spectrum, kernel, size, this.image, this.scratch);
       return { ...diagnostics, view: cropCentre(this.image, size, view), psf };

@@ -168,7 +168,7 @@ describe('rays, the default', () => {
 
 describe('a lamp at night', () => {
   const run = (distance: number, brightness = 1, starburst = 0, set = perfectEye(6)) =>
-    simulator.run('Light', set, 'rays', 1, { distance, brightness, starburst });
+    simulator.run('Light', set, 'rays', 1, { distance, brightness, starburst, spikes: 20 });
 
   it('shrinks with distance as a 15 cm lamp does', () => {
     for (const distance of [10, 50]) {

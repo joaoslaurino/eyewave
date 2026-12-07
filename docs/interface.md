@@ -22,7 +22,7 @@ place would go unseen.
 | Pupil | Diameter | Role |
 |---|---|---|
 | Reference | 6 mm | Higher-order coefficients are held over it, as aberrometry and population studies report them |
-| Clinic | 4 mm | The prescription is defined over it |
+| Clinic | 2 mm | The prescription is defined at this central zone |
 | Simulated | 2–8 mm | The pupil the eye is actually using, set by the slider |
 
 The higher-order terms are rescaled from the reference pupil to the simulated
@@ -36,17 +36,17 @@ defocus. If the prescription were simply added to the rescaled coefficients, an
 eye with no prescription would be in focus at 6 mm and slightly *hyperopic* by
 day — the right physics, told the wrong way round.
 
-A prescription is measured in a lit consulting room, so the eye's zero is
-defined there. `inducedRefraction` computes the defocus and astigmatism that the
-higher-order terms produce at 4 mm, and `eyeCoefficients` subtracts it before
-adding the prescription. Consequently:
+Thibos et al. (2004) tested 33 ways to predict a clinical refraction from the
+wavefronts of 200 eyes. Matching the curvature at the **centre** of the pupil was
+the most accurate, and fitting the whole pupil one of the least. So the eye's zero
+is defined over the central 2 mm: `inducedRefraction` computes the defocus and
+astigmatism the higher orders produce there, and `eyeCoefficients` subtracts it
+before adding the prescription. Consequently:
 
-- with no prescription, the eye is exactly in focus at the clinic pupil;
+- with no prescription, the eye is exactly in focus at 2 mm;
 - the sphere and cylinder sliders mean clinical refractive error;
-- at a larger pupil, positive spherical aberration makes the eye myopic. With
-  the typical 0.13 µm over 6 mm this is about 0.4 D, the optical part of
-  **night myopia**. Accommodation contributes the rest in a real eye and is not
-  modelled.
+- at a larger pupil, positive spherical aberration makes the eye myopic: the
+  optical part of **night myopia**.
 
 All three statements are tests.
 

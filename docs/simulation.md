@@ -203,7 +203,7 @@ white, which is what makes faint halos visible.
 
 The **starburst** is drawn, not predicted. Its spikes come from fine structure in
 the lens, cornea and tear film that aberrometers do not measure. The slider moves
-a share of the light into sixty fixed spikes, to be matched by eye.
+a share of the light into a chosen number of spikes, to be matched by eye.
 
 ## Performance
 

@@ -25,17 +25,17 @@ with Smith's fit to clinical studies, MAR = √(1 + (0.65 · pupil · defocus)²
 
 | Defocus | 3 mm | Smith | 4 mm | Smith | 6 mm | Smith |
 |---|---|---|---|---|---|---|
-| 0.25 D | 20/22 | 20/22 | 20/23 | 20/24 | 20/33 | 20/28 |
-| 0.5 D | 20/38 | 20/28 | 20/39 | 20/33 | 20/50 | 20/44 |
-| 1 D | 20/70 | 20/44 | 20/71 | 20/56 | 20/83 | 20/81 |
-| 2 D | 20/132 | 20/81 | 20/108 | 20/106 | 20/140 | 20/157 |
-| 3 D | 20/118 | 20/119 | 20/137 | 20/157 | 20/188 | 20/235 |
+| 0.25 D | 20/24 | 20/22 | 20/30 | 20/24 | 20/40 | 20/28 |
+| 0.5 D | 20/40 | 20/28 | 20/45 | 20/33 | 20/57 | 20/44 |
+| 1 D | 20/71 | 20/44 | 20/74 | 20/56 | 20/88 | 20/81 |
+| 2 D | 20/134 | 20/81 | 20/105 | 20/106 | 20/142 | 20/157 |
+| 3 D | 20/111 | 20/119 | 20/138 | 20/157 | 20/188 | 20/235 |
 
-Fourteen of fifteen are within two chart lines, the worst is 2.1, and the average
-error is 0.7. The simulator tends to be **pessimistic between 0.5 and 2 D at
+Thirteen of fifteen are within two chart lines, the worst is 2.2, and the average
+error is 1.0. The simulator tends to be **pessimistic between 0.5 and 2 D at
 small pupils**: real eyes also squint and have more depth of focus.
 
-A normal eye reads 20/15 at 3 mm, 20/23 at 6 mm and, extrapolated, 20/36 at 8 mm.
+A normal eye reads 20/14 at 3 mm, 20/26 at 6 mm and, extrapolated, 20/39 at 8 mm.
 
 ## Known limits
 
@@ -75,6 +75,8 @@ loses the ability with age (Artal et al., 2002), which is not modelled.
 
 ## References
 
+- Thibos, L. N. et al. (2004). *Accuracy and precision of objective refraction from
+  wavefront aberrations.* Journal of Vision 4(4), 329–351. doi:10.1167/4.4.9
 - Beiko, G. H. et al. (2007). Journal of Cataract and Refractive Surgery 33(5),
   848–858. doi:10.1016/j.jcrs.2007.01.035
 - Benito, A. et al. (2009). *Laser in situ keratomileusis disrupts the aberration

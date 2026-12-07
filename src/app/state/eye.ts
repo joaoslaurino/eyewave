@@ -30,11 +30,12 @@ export const REFERENCE_PUPIL_DIAMETER = 6;
 export const MAX_PUPIL_DIAMETER = 8;
 
 /**
- * The prescription is defined at this pupil, a typical one in a lit consulting
- * room. An eye with no prescription is exactly in focus here; at a larger pupil
- * its spherical aberration then makes it myopic, which is night myopia.
+ * The prescription is defined at the centre of the pupil, where an eye with no
+ * prescription is exactly in focus. Of 33 ways to predict a clinical refraction
+ * from a wavefront, matching its central curvature was the most accurate
+ * (Thibos et al. 2004). A wider pupil then adds night myopia.
  */
-export const CLINIC_PUPIL_DIAMETER = 4;
+export const CLINIC_PUPIL_DIAMETER = 2;
 
 /** Modes the "beyond glasses" panel edits: third to sixth order. */
 export const EDITABLE_MODES: readonly number[] = Array.from(
@@ -63,9 +64,11 @@ export interface Light {
   readonly brightness: number;
   /** Fraction of the light thrown into the starburst's spikes. */
   readonly starburst: number;
+  /** How many spikes; fewer are thicker. */
+  readonly spikes: number;
 }
 
-export const DEFAULT_LIGHT: Light = { distance: 50, brightness: 32, starburst: 0 };
+export const DEFAULT_LIGHT: Light = { distance: 50, brightness: 32, starburst: 0, spikes: 20 };
 
 /** Magnification of the view: ×1 shows the whole simulated field. */
 export const ZOOMS = [1, 2, 4] as const;

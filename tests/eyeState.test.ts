@@ -166,10 +166,9 @@ describe('from state to coefficients', () => {
   });
 
   it('puts an eye with no prescription exactly in focus at the clinic pupil', () => {
-    // The Normal eye has spherical aberration, which induces defocus at 4 mm;
-    // the clinic-pupil convention must absorb it exactly.
-    const set = eyeCoefficients(normal);
-    expect(normal.pupilDiameter).toBe(CLINIC_PUPIL_DIAMETER);
+    // The Normal eye's spherical aberration induces defocus there, which the
+    // convention must absorb exactly.
+    const set = eyeCoefficients(apply(normal, { type: 'setPupil', value: CLINIC_PUPIL_DIAMETER }));
     for (const m of [-2, 0, 2]) {
       expect(set.coefficients[osaIndex(2, m)]!).toBeCloseTo(0, 12);
     }
@@ -214,7 +213,8 @@ describe('from state to coefficients', () => {
   });
 
   it('does not count the tilt that rescaling coma induces', () => {
-    const cone = eyeCoefficients(apply(initialEyeState, { type: 'applyPreset', name: 'Keratoconus' }));
+    const atClinic = { type: 'setPupil', value: CLINIC_PUPIL_DIAMETER } as const;
+    const cone = eyeCoefficients(apply(initialEyeState, { type: 'applyPreset', name: 'Keratoconus' }, atClinic));
     expect(Array.from(cone.coefficients.slice(1, 3))).toEqual([0, 0]);
     expect(rmsFromCoefficients(cone)).toBeCloseTo(higherOrderRms(cone), 12);
   });
